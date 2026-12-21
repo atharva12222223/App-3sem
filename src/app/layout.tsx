@@ -9,24 +9,40 @@ export const metadata: Metadata = {
   description:
     "Digital registry and customer discovery portal for street vendors, customers, and municipal administrations in India.",
   manifest: "/manifest.webmanifest",
+  applicationName: "Sadak Vyapar",
+  // iOS home-screen app behaviour: standalone display, dark translucent
+  // status bar over the app, and the name shown under the home-screen icon.
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "Sadak Vyapar",
   },
+  formatDetection: {
+    // Phone numbers in vendor cards should not become auto-detected links
+    // with iOS default styling; the app provides explicit Call buttons.
+    telephone: false,
+  },
   icons: {
-    icon: "/favicon.png",
+    icon: [
+      { url: "/favicon.png", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
     apple: [
       { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Pinch zoom stays enabled (accessibility); viewportFit cover lets the
+  // layout use the full iPhone screen including the notch/home-indicator
+  // areas, with safe-area padding handled in globals.css.
   viewportFit: "cover",
   themeColor: "#0f172a",
 };

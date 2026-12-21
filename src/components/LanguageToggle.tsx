@@ -12,7 +12,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
         aria-label="Select language / भाषा चुनें"
         value={locale}
         onChange={(e) => setLocale(e.target.value as typeof locale)}
-        className="rounded-lg border-2 border-civic-900/20 bg-white px-3 py-2 text-sm font-bold text-civic-900"
+        className="min-h-[44px] rounded-lg border-2 border-civic-900/20 bg-white px-3 py-2 text-base font-bold text-civic-900"
       >
         {LOCALES.map((l) => (
           <option key={l.id} value={l.id}>

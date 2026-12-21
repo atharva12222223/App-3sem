@@ -19,12 +19,46 @@ export function DutyStatusToggle({ initial }: { initial: boolean }) {
         "/api/vendors/me/status",
         { method: "POST", auth: true, body: { dutyActive: true, lat, lng } }
       );
-      if (lat && lng) setCoords({ lat, lng });
+      if (lat != null && lng != null) setCoords({ lat, lng });
       setLastPing(new Date(res.vendor.lastPingAt));
-    } catch {
-      /* silent — next tick will retry */
+      setError("");
+    } catch (e) {
+      const message = (e as Error).message;
+      if (message.includes("No-Vending Zone")) {
+        // Moved into a no-vending zone: duty is no longer valid here.
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = null;
+        setActive(false);
+        setError(message);
+      } else {
+        setError("Location update failed — check your connection. Retrying…");
+      }
     }
   }
+
+  function startPingInterval() {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => ping(pos.coords.latitude, pos.coords.longitude),
+          () => setError("GPS unavailable — location not updated. Retrying…")
+        );
+      } else {
+        setError("GPS unavailable on this device.");
+      }
+    }, 2 * 60 * 1000);
+  }
+
+  // If the dashboard loads with duty already ON, resume pinging;
+  // otherwise lastPingAt goes stale and customers stop seeing the vendor.
+  useEffect(() => {
+    if (initial) startPingInterval();
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function toggle() {
     const next = !active;
@@ -32,52 +66,33 @@ export function DutyStatusToggle({ initial }: { initial: boolean }) {
     setBusy(true);
     try {
       if (next) {
-        let captured = false;
-        if (typeof window !== "undefined" && navigator.geolocation) {
-          try {
-            await new Promise<void>((resolve, reject) => {
-              navigator.geolocation.getCurrentPosition(
-                async (pos) => {
-                  try {
-                    captured = true;
-                    setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-                    await api("/api/vendors/me/status", {
-                      method: "POST",
-                      auth: true,
-                      body: { dutyActive: true, lat: pos.coords.latitude, lng: pos.coords.longitude },
-                    });
-                    setLastPing(new Date());
-                    resolve();
-                  } catch (e) {
-                    reject(e);
-                  }
-                },
-                () => resolve(),
-                { enableHighAccuracy: true, timeout: 8000 }
-              );
-            });
-          } catch (e) {
-            setError((e as Error).message);
-            setBusy(false);
-            return;
-          }
+        // Going on duty requires a real GPS fix so the no-vending-zone
+        // check can run. No GPS, no duty — with a clear message.
+        if (typeof window === "undefined" || !navigator.geolocation) {
+          setError("GPS is not available on this device, so duty status cannot be turned on.");
+          setBusy(false);
+          return;
         }
-        if (!captured) {
-          await api("/api/vendors/me/status", {
-            method: "POST",
-            auth: true,
-            body: { dutyActive: true },
-          });
-          setLastPing(new Date());
+        const pos = await new Promise<GeolocationPosition | null>((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            (p) => resolve(p),
+            () => resolve(null),
+            { enableHighAccuracy: true, timeout: 8000 }
+          );
+        });
+        if (!pos) {
+          setError("Location permission is needed to go on duty. Please allow GPS access and try again.");
+          setBusy(false);
+          return;
         }
-        intervalRef.current = setInterval(() => {
-          if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-              (pos) => ping(pos.coords.latitude, pos.coords.longitude),
-              () => ping()
-            );
-          } else ping();
-        }, 2 * 60 * 1000);
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        await api("/api/vendors/me/status", {
+          method: "POST",
+          auth: true,
+          body: { dutyActive: true, lat: pos.coords.latitude, lng: pos.coords.longitude },
+        });
+        setLastPing(new Date());
+        startPingInterval();
       } else {
         await api("/api/vendors/me/status", {
           method: "POST",
@@ -85,6 +100,7 @@ export function DutyStatusToggle({ initial }: { initial: boolean }) {
           body: { dutyActive: false },
         });
         if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = null;
         setLastPing(null);
         setCoords(null);
       }
@@ -95,8 +111,6 @@ export function DutyStatusToggle({ initial }: { initial: boolean }) {
       setBusy(false);
     }
   }
-
-  useEffect(() => () => { if (intervalRef.current) clearInterval(intervalRef.current); }, []);
 
   return (
     <div className="rounded-3xl bg-white p-5 shadow">

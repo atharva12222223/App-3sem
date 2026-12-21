@@ -66,7 +66,7 @@ export function ReviewSection({
             rows={2}
             maxLength={300}
             placeholder="How was the food / produce / service? (optional)"
-            className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 focus:border-civic-600 focus:outline-none"
+            className="w-full rounded-xl border-2 border-slate-300 px-3 py-2 text-base focus:border-civic-600 focus:outline-none"
           />
           {error && (
             <p role="alert" className="rounded-lg bg-red-100 p-2 text-sm font-semibold text-red-800">

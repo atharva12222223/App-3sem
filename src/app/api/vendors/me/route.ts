@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authFromRequest } from "@/lib/auth";
+import { signDocuments } from "@/lib/document-access";
 
 // GET /api/vendors/me — own profile incl. documents & verification state
 export async function GET(req: NextRequest) {
@@ -11,6 +12,7 @@ export async function GET(req: NextRequest) {
     where: { phone: session.phone },
     include: { documents: true, zone: true },
   });
+  if (vendor) vendor.documents = signDocuments(vendor.documents);
   return NextResponse.json({ vendor });
 }
 

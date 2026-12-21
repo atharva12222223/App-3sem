@@ -9,7 +9,14 @@ export async function GET(
 ) {
   const reviews = await prisma.review.findMany({
     where: { vendorPhone: params.phone },
-    include: { customer: { select: { name: true, phone: false } } },
+    // Explicit select: the reviewer's phone number is not public.
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+      customer: { select: { name: true } },
+    },
     orderBy: { createdAt: "desc" },
     take: 50,
   });

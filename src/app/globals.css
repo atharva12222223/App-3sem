@@ -59,13 +59,9 @@ a,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Large touch targets everywhere (WCAG 2.5.8 minimum is 24px; we use 48px+) */
-button,
-[role="button"],
-input,
-select {
-  @apply min-h-touch-target;
-}
+/* Touch targets are sized per component (44-48px for real actions).
+   A global min-height here distorted checkboxes, dismiss buttons and
+   other small controls, so it was removed. */
 
 /* Leaflet containers need an explicit height */
 .leaflet-container {

@@ -81,7 +81,7 @@ export function MobileBottomNav() {
             key={item.href}
             href={item.href}
             prefetch={true}
-            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1 transition-all active:scale-90 ${
+            className={`relative flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-1 transition-all active:scale-90 ${
               item.active
                 ? "text-civic-700 font-extrabold"
                 : "text-slate-400 hover:text-slate-600 font-semibold"
