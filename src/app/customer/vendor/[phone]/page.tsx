@@ -40,8 +40,12 @@ export default function VendorDetailPage() {
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [favError, setFavError] = useState("");
+  const [isCustomer, setIsCustomer] = useState(false);
 
   const load = useCallback(async () => {
+    setLoadError("");
     const [vRes, rRes] = await Promise.all([
       api<{ vendor: VendorDetail }>(`/api/vendors/${phone}`),
       api<{ reviews: ReviewRecord[] }>(`/api/vendors/${phone}/reviews`),
@@ -61,11 +65,14 @@ export default function VendorDetailPage() {
   }, [phone]);
 
   useEffect(() => {
-    load().catch(() => {});
+    load().catch(() =>
+      setLoadError("Could not load this vendor. Check your connection and try again.")
+    );
   }, [load]);
 
   // Favorite state
   useEffect(() => {
+    setIsCustomer(getSession()?.role === "CUSTOMER");
     if (getSession()?.role !== "CUSTOMER") return;
     api<{ favorites: { vendorPhone: string }[] }>("/api/customers/me/favorites", { auth: true })
       .then((res) => setIsFavorite(res.favorites.some((f) => f.vendorPhone === phone)))
@@ -74,6 +81,7 @@ export default function VendorDetailPage() {
 
   async function toggleFavorite() {
     setFavBusy(true);
+    setFavError("");
     try {
       if (isFavorite) {
         await api(`/api/customers/me/favorites?vendorPhone=${phone}`, {
@@ -89,6 +97,8 @@ export default function VendorDetailPage() {
         });
         setIsFavorite(true);
       }
+    } catch {
+      setFavError("Could not update your favourites. Please try again.");
     } finally {
       setFavBusy(false);
     }
@@ -96,8 +106,28 @@ export default function VendorDetailPage() {
 
   if (!vendor) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p className="animate-pulse font-bold text-slate-500">Loading vendor…</p>
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        {loadError ? (
+          <>
+            <p role="alert" className="font-bold text-red-700">{loadError}</p>
+            <button
+              type="button"
+              onClick={() =>
+                load().catch(() =>
+                  setLoadError("Could not load this vendor. Check your connection and try again.")
+                )
+              }
+              className="min-h-[48px] rounded-xl bg-civic-600 px-6 py-3 font-extrabold text-white shadow"
+            >
+              Try again
+            </button>
+            <Link href="/customer" className="text-sm font-bold text-civic-600 underline">
+              ← Back to map
+            </Link>
+          </>
+        ) : (
+          <p className="animate-pulse font-bold text-slate-500">Loading vendor…</p>
+        )}
       </main>
     );
   }
@@ -211,22 +241,32 @@ export default function VendorDetailPage() {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={toggleFavorite}
-          disabled={favBusy || getSession()?.role !== "CUSTOMER"}
-          className={`mt-3 w-full rounded-xl border-2 py-3 font-extrabold transition ${
-            isFavorite
-              ? "border-amber-400 bg-amber-50 text-amber-700"
-              : "border-slate-200 bg-white text-slate-700 hover:border-amber-400"
-          } disabled:opacity-50`}
-        >
-          {getSession()?.role !== "CUSTOMER"
-            ? "❤️ Login to save as favorite"
-            : isFavorite
-              ? "💛 Saved as favorite"
-              : "🤍 Save as favorite"}
-        </button>
+        {!isCustomer ? (
+          <Link
+            href="/customer/login"
+            className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 border-slate-200 bg-white py-3 font-extrabold text-slate-700 transition hover:border-amber-400"
+          >
+            ❤️ Login to save as favorite
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={toggleFavorite}
+            disabled={favBusy}
+            className={`mt-3 min-h-[48px] w-full rounded-xl border-2 py-3 font-extrabold transition ${
+              isFavorite
+                ? "border-amber-400 bg-amber-50 text-amber-700"
+                : "border-slate-200 bg-white text-slate-700 hover:border-amber-400"
+            } disabled:opacity-50`}
+          >
+            {isFavorite ? "💛 Saved as favorite" : "🤍 Save as favorite"}
+          </button>
+        )}
+        {favError && (
+          <p role="alert" className="mt-2 rounded-lg bg-red-100 p-3 text-center text-sm font-semibold text-red-800">
+            {favError}
+          </p>
+        )}
       </article>
 
       {/* Mini map */}

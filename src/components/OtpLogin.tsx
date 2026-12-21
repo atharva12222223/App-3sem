@@ -19,7 +19,7 @@ export function OtpLogin({ role, icon, title, subtitle, onLoggedIn }: Props) {
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [devHint, setDevHint] = useState("");
+  const [devCode, setDevCode] = useState("");
 
   async function sendOtp() {
     setError("");
@@ -29,7 +29,7 @@ export function OtpLogin({ role, icon, title, subtitle, onLoggedIn }: Props) {
         method: "POST",
         body: { phone: `91${phone}`, role },
       });
-      setDevHint(res.devCode ? `Demo OTP: ${res.devCode}` : "");
+      setDevCode(res.devCode ?? "");
       setStep("otp");
     } catch (e) {
       setError((e as Error).message);
@@ -142,13 +142,13 @@ export function OtpLogin({ role, icon, title, subtitle, onLoggedIn }: Props) {
             placeholder="••••••"
             className="w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-center text-2xl font-bold tracking-[0.5em] focus:border-civic-600 focus:outline-none"
           />
-          {devHint && (
+          {devCode && (
             <button
               type="button"
-              onClick={() => setOtp("123456")}
-              className="w-full rounded-xl bg-amber-50 p-3 text-center text-xs font-bold text-amber-900 border border-amber-300 hover:bg-amber-100 active:scale-98 transition"
+              onClick={() => setOtp(devCode)}
+              className="min-h-[48px] w-full rounded-xl bg-amber-50 p-3 text-center text-xs font-bold text-amber-900 border border-amber-300 hover:bg-amber-100 active:scale-98 transition"
             >
-              ⚡ Tap to autofill demo code: <strong>123456</strong>
+              ⚡ Tap to autofill demo code: <strong>{devCode}</strong>
             </button>
           )}
           {error && (

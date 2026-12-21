@@ -25,8 +25,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Pinch zoom stays enabled: disabling it hurts low-vision users,
+  // who are a core audience for this app.
   viewportFit: "cover",
   themeColor: "#0f172a",
 };

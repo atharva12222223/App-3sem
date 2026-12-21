@@ -29,7 +29,7 @@ export default function CustomerHomePage() {
   const [vendors, setVendors] = useState<VendorCardData[]>([]);
   const [zones, setZones] = useState<MapZone[]>([]);
   const [userPos, setUserPos] = useState<[number, number] | null>(null);
-  const [selectedCity, setSelectedCity] = useState<string>("Bengaluru (Demo)");
+  const [selectedCity, setSelectedCity] = useState<string>("Bengaluru");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryId | "ALL">("ALL");
   const [dutyOnly, setDutyOnly] = useState(true);
@@ -54,7 +54,7 @@ export default function CustomerHomePage() {
         // Fallback to Bengaluru demo coords if none set
         if (!userPos) {
           setUserPos([12.9822, 77.6055]);
-          setSelectedCity("Bengaluru (Default)");
+          setSelectedCity("Bengaluru");
         }
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
@@ -191,7 +191,7 @@ export default function CustomerHomePage() {
                   setSelectedCity(sel.name);
                 }
               }}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 font-bold text-slate-700 focus:outline-none"
+              className="min-h-[44px] rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-base font-bold text-slate-700 focus:outline-none"
             >
               <option value="Live GPS">Live GPS / Current</option>
               {PRESET_LOCATIONS.map((p) => (
@@ -205,7 +205,7 @@ export default function CustomerHomePage() {
       </header>
 
       {view === "map" && (
-        <div className="relative h-[48vh] w-full border-b border-slate-200">
+        <div className="relative h-[38vh] w-full border-b border-slate-200">
           <MapView
             vendors={mapVendors}
             zones={zones}
