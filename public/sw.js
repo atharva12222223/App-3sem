@@ -1,5 +1,10 @@
 // Street Vendor Digital Registry — PWA Service Worker
-const CACHE_NAME = "sadak-vyapar-v1";
+//
+// Bump CACHE_VERSION on every deploy that changes the app shell or static
+// assets; old caches are deleted on activate. Authenticated and admin pages
+// are never cached, so a shared device cannot leak a previous user's HTML.
+const CACHE_VERSION = "v2";
+const CACHE_NAME = `sadak-vyapar-${CACHE_VERSION}`;
 const STATIC_ASSETS = [
   "/",
   "/customer",
@@ -10,7 +15,13 @@ const STATIC_ASSETS = [
   "/icons/icon-512.png",
 ];
 
-// Install: cache shell assets
+// Pages that must never be written to (or served from) the cache.
+const PRIVATE_PATH_PREFIXES = ["/admin", "/vendor/dashboard", "/api/"];
+
+function isPrivatePath(pathname) {
+  return PRIVATE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
@@ -18,7 +29,6 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// Activate: clean old caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -34,15 +44,17 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Fetch: Network-first with cache fallback for pages/API, Cache-first for images/icons
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Skip non-GET or cross-origin (except tile layers or external CDNs)
+  // Only handle same-origin GET requests. API calls, uploads, auth, admin
+  // and dashboard navigations always go to the network untouched.
   if (req.method !== "GET") return;
+  if (url.origin !== self.location.origin) return;
+  if (isPrivatePath(url.pathname)) return;
 
-  // Static images and icons: Cache-first
+  // Static images and icons: cache-first.
   if (url.pathname.match(/\.(png|jpg|jpeg|svg|ico|webmanifest)$/)) {
     event.respondWith(
       caches.match(req).then((cached) => {
@@ -61,8 +73,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Next.js pages and API: Network-first, fallback to cache
-  if (req.headers.get("accept")?.includes("text/html")) {
+  // Public page navigations: network-first, falling back to the cached
+  // copy of that page, then to the cached app shell when offline.
+  if (req.mode === "navigate" || req.headers.get("accept")?.includes("text/html")) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -74,6 +87,5 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(() => caches.match(req).then((cached) => cached || caches.match("/")))
     );
-    return;
   }
 });

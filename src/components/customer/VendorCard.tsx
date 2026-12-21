@@ -73,7 +73,7 @@ export function VendorCard({ vendor }: { vendor: VendorCardData }) {
       <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-2.5">
         <Link
           href={`/customer/vendor/${vendor.phone}`}
-          className="flex-1 rounded-xl bg-civic-50 py-2 text-center text-xs font-extrabold text-civic-800 hover:bg-civic-100 active:scale-98 transition"
+          className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-civic-50 py-2 text-center text-xs font-extrabold text-civic-800 hover:bg-civic-100 active:scale-98 transition"
         >
           View Profile & Reviews →
         </Link>
@@ -83,7 +83,8 @@ export function VendorCard({ vendor }: { vendor: VendorCardData }) {
             target="_blank"
             rel="noreferrer"
             title="Directions"
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200"
+            aria-label={`Directions to ${vendor.name}`}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-base font-bold text-slate-700 hover:bg-slate-200"
           >
             🧭
           </a>
@@ -91,7 +92,8 @@ export function VendorCard({ vendor }: { vendor: VendorCardData }) {
         <a
           href={`tel:+${vendor.phone}`}
           title="Call Vendor"
-          className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200"
+          aria-label={`Call ${vendor.name}`}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-base font-bold text-slate-700 hover:bg-slate-200"
         >
           📞
         </a>

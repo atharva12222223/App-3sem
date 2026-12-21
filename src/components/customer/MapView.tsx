@@ -5,7 +5,7 @@
 import { MapContainer, TileLayer, Marker, Polygon, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { categoryInfo } from "@/lib/categories";
 
 export type MapVendor = {
@@ -54,7 +54,6 @@ function MapController({
   vendors: MapVendor[];
 }) {
   const map = useMap();
-  const initialLockDone = useRef(false);
 
   // Invalidate size on load and layout changes to prevent grey tiles on mobile
   useEffect(() => {
@@ -73,10 +72,11 @@ function MapController({
     }
   }, [focusVendor, map]);
 
-  // Initial user position lock (only once so user can freely pan)
+  // Recentre whenever the position changes: first GPS fix, GPS refresh,
+  // or the user picking a different city. Panning the map does not
+  // change userPos, so free exploration is unaffected.
   useEffect(() => {
-    if (!initialLockDone.current && userPos && !focusVendor) {
-      initialLockDone.current = true;
+    if (userPos && !focusVendor) {
       map.flyTo(userPos, 16, { duration: 1.0 });
     }
   }, [userPos, focusVendor, map]);
@@ -181,7 +181,7 @@ export function MapView({
                 <button
                   type="button"
                   onClick={() => onVendorSelect?.(v.phone)}
-                  className="flex-1 rounded-xl bg-civic-600 py-1.5 px-2 text-center text-xs font-extrabold text-white hover:bg-civic-700 active:scale-95 transition"
+                  className="min-h-[44px] flex-1 rounded-xl bg-civic-600 py-1.5 px-2 text-center text-xs font-extrabold text-white hover:bg-civic-700 active:scale-95 transition"
                 >
                   View Details →
                 </button>
@@ -190,7 +190,8 @@ export function MapView({
                   target="_blank"
                   rel="noreferrer"
                   title="Open in Google Maps"
-                  className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-100 text-xs font-extrabold text-slate-700 hover:bg-slate-200"
+                  aria-label={`Directions to ${v.name}`}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-base font-extrabold text-slate-700 hover:bg-slate-200"
                 >
                   🧭
                 </a>

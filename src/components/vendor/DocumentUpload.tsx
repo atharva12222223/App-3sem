@@ -83,6 +83,7 @@ async function compressImageIfNeeded(file: File): Promise<File> {
           0.85
         );
       };
+      img.onerror = () => resolve(file);
       img.src = e.target?.result as string;
     };
     reader.onerror = () => resolve(file);
@@ -169,12 +170,11 @@ export function DocumentUpload({
               {uploading === def.type
                 ? "⏳ Uploading…"
                 : existing
-                  ? "🔄 Re-take"
-                  : "📸 Snap / Upload"}
+                  ? "🔄 Replace"
+                  : "📸 Photo / Upload"}
               <input
                 type="file"
                 accept="image/jpeg,image/png,application/pdf"
-                capture="environment"
                 className="sr-only"
                 disabled={uploading === def.type}
                 onChange={(e) => {

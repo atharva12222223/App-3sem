@@ -28,6 +28,7 @@ function DashboardInner() {
   const params = useSearchParams();
   const [vendor, setVendor] = useState<MeVendor | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [sessionPhone, setSessionPhone] = useState("");
 
   const load = useCallback(async () => {
@@ -37,9 +38,14 @@ function DashboardInner() {
       return;
     }
     setSessionPhone(session.phone);
+    setLoadError("");
     try {
       const res = await api<{ vendor: MeVendor | null }>("/api/vendors/me", { auth: true });
       setVendor(res.vendor);
+    } catch {
+      // Do not fall through to the registration form on a network/API
+      // error: a registered vendor would think their account is gone.
+      setLoadError("Could not load your dashboard. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -57,10 +63,28 @@ function DashboardInner() {
     );
   }
 
+  if (!vendor && loadError) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 pb-24 text-center">
+        <p role="alert" className="font-bold text-red-700">{loadError}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true);
+            load();
+          }}
+          className="min-h-[48px] rounded-xl bg-civic-600 px-6 py-3 font-extrabold text-white shadow"
+        >
+          Try again
+        </button>
+      </main>
+    );
+  }
+
   // New vendor (or ?register=1) → registration flow
   if (!vendor) {
     return (
-      <main className="mx-auto min-h-screen w-full max-w-md px-4 py-8">
+      <main className="mx-auto min-h-screen w-full max-w-md px-4 py-8 pb-24">
         <div className="rounded-3xl bg-white p-6 shadow-xl">
           <h1 className="mb-1 text-center text-2xl font-extrabold text-civic-900">
             🛒 New Vendor Registration

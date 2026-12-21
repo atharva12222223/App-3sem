@@ -14,11 +14,16 @@ export async function GET(req: NextRequest) {
         select: {
           phone: true,
           name: true,
+          nameVernacular: true,
           category: true,
           rating: true,
           ratingCount: true,
           dutyActive: true,
+          // Lets the client apply the same stale-duty rule as discovery:
+          // "open" only counts if the vendor pinged recently.
+          lastPingAt: true,
           verificationStatus: true,
+          upiId: true,
           lat: true,
           lng: true,
         },
@@ -34,9 +39,18 @@ export async function POST(req: NextRequest) {
   const session = authFromRequest(req, "CUSTOMER");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { vendorPhone } = await req.json();
-  if (!vendorPhone) {
+  const body = await req.json().catch(() => null);
+  const vendorPhone = body?.vendorPhone;
+  if (typeof vendorPhone !== "string" || !vendorPhone) {
     return NextResponse.json({ error: "vendorPhone required" }, { status: 400 });
+  }
+
+  const vendor = await prisma.vendor.findUnique({
+    where: { phone: vendorPhone },
+    select: { phone: true },
+  });
+  if (!vendor) {
+    return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }
 
   const favorite = await prisma.favorite.upsert({

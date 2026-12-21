@@ -95,7 +95,7 @@ export function PendingVendorsTable({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter queue by name, phone (+91…), category…"
-          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-civic-600 focus:outline-none"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-4 text-base font-semibold shadow-sm focus:border-civic-600 focus:outline-none"
         />
       </div>
 
@@ -191,8 +191,9 @@ export function PendingVendorsTable({
                   </div>
                   <a
                     href={`tel:+${v.phone}`}
-                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-base font-bold text-slate-700 hover:bg-slate-200"
                     title="Call applicant"
+                    aria-label={`Call ${v.name}`}"
                   >
                     📞
                   </a>

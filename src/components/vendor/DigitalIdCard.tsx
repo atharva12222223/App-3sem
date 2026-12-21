@@ -16,6 +16,28 @@ export type DigitalIdVendor = {
   ratingCount: number;
 };
 
+function StatusBadge({ status }: { status: string }) {
+  if (status === "APPROVED") {
+    return (
+      <p className="inline-flex items-center gap-1 rounded-full bg-verified-500 px-3 py-1 text-xs font-extrabold">
+        ✓ Municipality Verified / सत्यापित
+      </p>
+    );
+  }
+  if (status === "REJECTED") {
+    return (
+      <p className="inline-flex items-center gap-1 rounded-full bg-red-500 px-3 py-1 text-xs font-extrabold text-white">
+        ✗ Verification Rejected / अस्वीकृत
+      </p>
+    );
+  }
+  return (
+    <p className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-amber-950">
+      ⏳ Verification Pending / लंबित
+    </p>
+  );
+}
+
 export function DigitalIdCard({ vendor }: { vendor: DigitalIdVendor }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [qrError, setQrError] = useState(false);
@@ -38,41 +60,37 @@ export function DigitalIdCard({ vendor }: { vendor: DigitalIdVendor }) {
 
   return (
     <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-civic-900 to-civic-600 p-5 text-white shadow-xl">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-widest opacity-80">
             🪪 Digital Vendor ID / डिजिटल विक्रेता पहचान
           </p>
-          <p className="mt-1 font-mono text-xl font-black tracking-wider">{digitalId}</p>
+          <p className="mt-1 break-all font-mono text-xl font-black tracking-wider">{digitalId}</p>
         </div>
-        <span className="text-4xl" aria-hidden>{cat.icon}</span>
+        <span className="shrink-0 text-4xl" aria-hidden>{cat.icon}</span>
       </div>
 
-      <div className="mt-4 flex gap-4">
-        <div className="flex-1 space-y-2">
+      {/* Stacks vertically on very narrow phones so the QR never crushes
+          the vendor details; side-by-side from ~400px up. */}
+      <div className="mt-4 flex flex-col items-center gap-4 min-[400px]:flex-row min-[400px]:items-start">
+        <div className="w-full min-w-0 flex-1 space-y-2 text-center min-[400px]:text-left">
           <div>
-            <p className="text-lg font-extrabold leading-tight">{vendor.name}</p>
+            <p className="break-words text-lg font-extrabold leading-tight">{vendor.name}</p>
             {vendor.nameVernacular && (
-              <p className="text-base opacity-90">{vendor.nameVernacular}</p>
+              <p className="break-words text-base opacity-90">{vendor.nameVernacular}</p>
             )}
           </div>
           <p className="text-sm font-semibold opacity-90">
             {cat.icon} {cat.en} · {cat.hi}
           </p>
-          {vendor.verificationStatus === "APPROVED" ? (
-            <p className="inline-flex items-center gap-1 rounded-full bg-verified-500 px-3 py-1 text-xs font-extrabold">
-              ✓ Municipality Verified / सत्यापित
-            </p>
-          ) : (
-            <p className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-amber-950">
-              ⏳ Verification Pending / लंबित
-            </p>
-          )}
+          <StatusBadge status={vendor.verificationStatus} />
           <p className="text-sm opacity-90">
-            ⭐ {vendor.rating.toFixed(1)} ({vendor.ratingCount} reviews)
+            {vendor.ratingCount > 0
+              ? `⭐ ${vendor.rating.toFixed(1)} (${vendor.ratingCount} reviews)`
+              : "⭐ New vendor — no reviews yet"}
           </p>
         </div>
-        <div className="flex flex-col items-center gap-1">
+        <div className="flex shrink-0 flex-col items-center gap-1">
           <div className="rounded-xl bg-white p-2">
             {qrError ? (
               <p className="w-[132px] p-4 text-center text-xs font-bold text-red-700">
@@ -82,7 +100,7 @@ export function DigitalIdCard({ vendor }: { vendor: DigitalIdVendor }) {
               <canvas ref={canvasRef} className="h-[132px] w-[132px]" aria-label={`QR code linking to ${vendor.name}'s public profile`} />
             )}
           </div>
-          <div className="flex flex-col gap-1.5 w-full">
+          <div className="flex w-full flex-col gap-1.5">
             <button
               type="button"
               onClick={() => canvasRef.current?.toBlob((b) => {
@@ -94,7 +112,7 @@ export function DigitalIdCard({ vendor }: { vendor: DigitalIdVendor }) {
                 a.click();
                 URL.revokeObjectURL(url);
               })}
-              className="w-full rounded-lg bg-white/20 py-1.5 px-2 text-center text-[11px] font-bold backdrop-blur hover:bg-white/30 active:scale-95 transition"
+              className="min-h-[44px] w-full rounded-lg bg-white/20 px-2 py-1.5 text-center text-[11px] font-bold backdrop-blur transition hover:bg-white/30 active:scale-95"
             >
               ⬇️ Save QR Code
             </button>
@@ -117,7 +135,7 @@ export function DigitalIdCard({ vendor }: { vendor: DigitalIdVendor }) {
                   );
                 }
               }}
-              className="w-full rounded-lg bg-green-500 py-1.5 px-2 text-center text-[11px] font-bold text-white shadow hover:bg-green-600 active:scale-95 transition"
+              className="min-h-[44px] w-full rounded-lg bg-green-500 px-2 py-1.5 text-center text-[11px] font-bold text-white shadow transition hover:bg-green-600 active:scale-95"
             >
               💬 Share on WhatsApp
             </button>
