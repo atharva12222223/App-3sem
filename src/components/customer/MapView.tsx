@@ -5,7 +5,7 @@
 import { MapContainer, TileLayer, Marker, Polygon, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { categoryInfo } from "@/lib/categories";
 
 export type MapVendor = {
@@ -54,7 +54,6 @@ function MapController({
   vendors: MapVendor[];
 }) {
   const map = useMap();
-  const initialLockDone = useRef(false);
 
   // Invalidate size on load and layout changes to prevent grey tiles on mobile
   useEffect(() => {
@@ -73,10 +72,11 @@ function MapController({
     }
   }, [focusVendor, map]);
 
-  // Initial user position lock (only once so user can freely pan)
+  // Recentre whenever the position changes: first GPS fix, GPS refresh,
+  // or the user picking a different city. Panning the map does not
+  // change userPos, so free exploration is unaffected.
   useEffect(() => {
-    if (!initialLockDone.current && userPos && !focusVendor) {
-      initialLockDone.current = true;
+    if (userPos && !focusVendor) {
       map.flyTo(userPos, 16, { duration: 1.0 });
     }
   }, [userPos, focusVendor, map]);

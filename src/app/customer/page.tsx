@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import { CategoryId } from "@/lib/categories";
 import { SearchFilterBar } from "@/components/customer/SearchFilterBar";
@@ -29,7 +29,7 @@ export default function CustomerHomePage() {
   const [vendors, setVendors] = useState<VendorCardData[]>([]);
   const [zones, setZones] = useState<MapZone[]>([]);
   const [userPos, setUserPos] = useState<[number, number] | null>(null);
-  const [selectedCity, setSelectedCity] = useState<string>("Bengaluru (Demo)");
+  const [selectedCity, setSelectedCity] = useState<string>("Bengaluru");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryId | "ALL">("ALL");
   const [dutyOnly, setDutyOnly] = useState(true);
@@ -37,32 +37,40 @@ export default function CustomerHomePage() {
   const [loading, setLoading] = useState(true);
   const [locState, setLocState] = useState<"idle" | "granted" | "denied">("idle");
 
-  const requestLiveLocation = useCallback(() => {
+  // Once the user picks a city manually, GPS must not override it.
+  const manualCityRef = useRef(false);
+  const locationRequestedRef = useRef(false);
+
+  const requestLiveLocation = useCallback((manual = false) => {
     if (typeof window === "undefined" || !navigator.geolocation) {
       setLocState("denied");
       return;
     }
+    if (manual) manualCityRef.current = false;
     setLocState("idle");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (manualCityRef.current) return;
         setUserPos([pos.coords.latitude, pos.coords.longitude]);
         setSelectedCity("Live GPS");
         setLocState("granted");
       },
       () => {
         setLocState("denied");
-        // Fallback to Bengaluru demo coords if none set
-        if (!userPos) {
-          setUserPos([12.9822, 77.6055]);
-          setSelectedCity("Bengaluru (Default)");
+        if (!manualCityRef.current) {
+          setUserPos((prev) => prev ?? [12.9822, 77.6055]);
         }
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
     );
-  }, [userPos]);
+  }, []);
 
-  // Geolocation on mount
+  // Geolocation once on mount. Previously this depended on userPos, so
+  // every position update re-requested GPS in a loop and could override
+  // a city the user had just picked.
   useEffect(() => {
+    if (locationRequestedRef.current) return;
+    locationRequestedRef.current = true;
     requestLiveLocation();
   }, [requestLiveLocation]);
 
@@ -161,7 +169,7 @@ export default function CustomerHomePage() {
               </span>
               <button
                 type="button"
-                onClick={requestLiveLocation}
+                onClick={() => requestLiveLocation(true)}
                 className="text-[11px] font-bold text-blue-600 underline hover:text-blue-800"
               >
                 🔄 Refresh
@@ -171,7 +179,7 @@ export default function CustomerHomePage() {
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={requestLiveLocation}
+                onClick={() => requestLiveLocation(true)}
                 className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
               >
                 📍 Enable GPS
@@ -187,6 +195,7 @@ export default function CustomerHomePage() {
               onChange={(e) => {
                 const sel = PRESET_LOCATIONS.find((p) => p.name === e.target.value);
                 if (sel) {
+                  manualCityRef.current = true;
                   setUserPos(sel.coords);
                   setSelectedCity(sel.name);
                 }
