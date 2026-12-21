@@ -8,29 +8,37 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+const DISMISSED_KEY = "app_install_dismissed";
+
 export function AppInstallBanner() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isIos, setIsIos] = useState(false);
+  const [isIosSafari, setIsIosSafari] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    // Check standalone mode
     const standalone =
       ("standalone" in window.navigator && (window.navigator as unknown as { standalone: boolean }).standalone) ||
       window.matchMedia("(display-mode: standalone)").matches;
     setIsStandalone(standalone);
 
-    // Check iOS
-    const ios = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-    setIsIos(ios);
+    // "Add to Home Screen" instructions only apply to Safari on iOS.
+    // Chrome/Firefox on iOS (CriOS/FxiOS) cannot install PWAs that way,
+    // so don't show them Safari instructions.
+    const ua = window.navigator.userAgent;
+    const isIos = /iphone|ipad|ipod/i.test(ua);
+    const isOtherIosBrowser = /crios|fxios|edgios|opios/i.test(ua);
+    setIsIosSafari(isIos && !isOtherIosBrowser);
 
-    // Check dismissal in session
-    if (sessionStorage.getItem("app_install_dismissed") === "true") {
-      setDismissed(true);
+    // Persist dismissal across visits, not just the session.
+    try {
+      if (localStorage.getItem(DISMISSED_KEY) === "true") {
+        setDismissed(true);
+      }
+    } catch {
+      // storage unavailable (private mode etc.) — banner just shows again
     }
 
-    // Capture Android beforeinstallprompt
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
@@ -41,9 +49,7 @@ export function AppInstallBanner() {
   }, []);
 
   if (isStandalone || dismissed) return null;
-
-  // If neither Android prompt is ready nor iOS Safari, return null unless testing
-  if (!deferredPrompt && !isIos) return null;
+  if (!deferredPrompt && !isIosSafari) return null;
 
   async function handleInstallClick() {
     if (deferredPrompt) {
@@ -57,7 +63,11 @@ export function AppInstallBanner() {
 
   function handleDismiss() {
     setDismissed(true);
-    sessionStorage.setItem("app_install_dismissed", "true");
+    try {
+      localStorage.setItem(DISMISSED_KEY, "true");
+    } catch {
+      // ignore — dismissal simply won't persist
+    }
   }
 
   return (
@@ -80,16 +90,14 @@ export function AppInstallBanner() {
             <button
               type="button"
               onClick={handleDismiss}
-              className="text-xs font-bold text-slate-400 hover:text-slate-600 px-1 py-0.5"
+              className="flex h-11 w-11 items-center justify-center text-xs font-bold text-slate-400 hover:text-slate-600"
               aria-label="Dismiss banner"
             >
               ✕
             </button>
           </div>
           <p className="text-xs font-medium text-slate-500">
-            {isIos
-              ? "Install for instant live GPS & offline vendor search"
-              : "Install mobile app for quick 1-tap street vendor access"}
+            Install for quick access from your home screen and full-screen use
           </p>
         </div>
       </div>
@@ -111,7 +119,7 @@ export function AppInstallBanner() {
             Later
           </button>
         </div>
-      ) : isIos ? (
+      ) : isIosSafari ? (
         <div className="mt-2.5 rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 text-xs text-slate-700">
           <p className="leading-relaxed">
             Tap <span className="font-bold text-blue-600">Share</span> (
