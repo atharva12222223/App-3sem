@@ -193,7 +193,7 @@ export function PendingVendorsTable({
                     href={`tel:+${v.phone}`}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-base font-bold text-slate-700 hover:bg-slate-200"
                     title="Call applicant"
-                    aria-label={`Call ${v.name}`}"
+                    aria-label={`Call ${v.name}`}
                   >
                     📞
                   </a>
