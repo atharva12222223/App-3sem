@@ -1,9 +1,16 @@
 // Minimal OTP + session helpers.
 // SMS delivery via Fast2SMS (https://fast2sms.com) — set FAST2SMS_API_KEY in env.
-// In development only, falls back to demo mode (logs OTP to console and
-// returns devCode) when the key is absent. In production the OTP is never
-// returned in the API response, and login fails closed if no SMS gateway
-// is configured.
+// Demo OTP mode: set DEMO_OTP_MODE=true to skip SMS entirely and use a
+// fixed demo OTP (123456), stored hashed like a normal OTP. Nothing in the
+// API response or UI reveals demo mode — login looks completely normal,
+// which matters when presenting. This is for college/demo deployments where
+// SMS routes are blocked (Fast2SMS route=otp needs website verification,
+// route=q needs a recharge, DLT is expensive). Anyone who knows the fixed
+// code can log in as any number in demo mode, so NEVER enable it for a
+// real public deployment.
+// With demo mode off, production never returns the OTP and login fails
+// closed if no SMS gateway is configured. Development without a key also
+// falls back to returning devCode.
 import crypto from "crypto";
 import { prisma } from "./prisma";
 
@@ -22,6 +29,15 @@ const otpVerifyAttempts = new Map<string, number>();
 
 function isProduction(): boolean {
   return process.env.NODE_ENV === "production";
+}
+
+// Fixed OTP used only when DEMO_OTP_MODE=true. Works for any number so the
+// presenter can log in/register with their own number during a demo.
+export const DEMO_OTP_CODE = "123456";
+
+export function isDemoOtpMode(): boolean {
+  const v = (process.env.DEMO_OTP_MODE || "").trim().toLowerCase();
+  return v === "true" || v === "1" || v === "yes";
 }
 
 /**
@@ -150,13 +166,14 @@ export async function createOtpSession(phone: string, role: string) {
   recent.push(now);
   otpRequestLog.set(phone, recent);
 
+  const demoMode = isDemoOtpMode();
   const hasGateway = !!process.env.FAST2SMS_API_KEY;
-  if (isProduction() && !hasGateway) {
+  if (isProduction() && !hasGateway && !demoMode) {
     // Fail closed: never hand the OTP back to the caller in production.
     throw new Error("SMS gateway is not configured");
   }
 
-  const code = generateOtp();
+  const code = demoMode ? DEMO_OTP_CODE : generateOtp();
   const codeHash = hashOtp(phone, code);
 
   await prisma.otpSession.upsert({
@@ -174,6 +191,13 @@ export async function createOtpSession(phone: string, role: string) {
     },
   });
   otpVerifyAttempts.delete(phone);
+
+  if (demoMode) {
+    // Demo mode: no SMS sent, fixed code already stored hashed above.
+    // Response is identical to a real SMS send — nothing reveals demo mode.
+    // Rate limits, expiry and attempt limits still apply.
+    return { sent: true };
+  }
 
   if (hasGateway) {
     try {
