@@ -19,7 +19,7 @@ const portals = [
     eyebrow: "For Vendors · विक्रेता",
     title: "I am a Vendor",
     subtitle: "Register once, get a Digital ID with QR, and go live for customers nearby.",
-    cta: "Vendor login / register",
+    cta: "Vendor login",
     bg: "bg-vendor-600 hover:bg-vendor-700",
   },
   {
@@ -92,7 +92,7 @@ export default function LandingPage() {
             <Link href="/customer" className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-vendor-500 px-6 py-3 font-extrabold text-white shadow-lg transition hover:bg-vendor-600 active:scale-[0.98]">
               📍 Find vendors near me
             </Link>
-            <Link href="/vendor" className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-white/10 px-6 py-3 font-extrabold text-white ring-1 ring-white/40 backdrop-blur transition hover:bg-white/20 active:scale-[0.98]">
+            <Link href="/vendor/register" className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-white/10 px-6 py-3 font-extrabold text-white ring-1 ring-white/40 backdrop-blur transition hover:bg-white/20 active:scale-[0.98]">
               🛒 Register as a vendor
             </Link>
           </div>

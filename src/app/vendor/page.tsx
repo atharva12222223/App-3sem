@@ -27,27 +27,31 @@ export default function VendorLoginPage() {
         role="VENDOR"
         icon="🛒"
         title="Vendor Login"
-        subtitle="विक्रेता लॉगिन — Enter your mobile number to continue"
+        subtitle="विक्रेता लॉगिन — Registered vendors, enter your mobile number to login"
         onLoggedIn={({ isNewVendor }) =>
-          router.push(isNewVendor ? "/vendor/dashboard?register=1" : "/vendor/dashboard")
+          // Login is for existing vendors only; unregistered numbers are
+          // guided to the dedicated registration page (session is saved,
+          // so the form opens straight away there).
+          router.push(isNewVendor ? "/vendor/register" : "/vendor/dashboard")
         }
       />
-      <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow">
-        <h2 className="text-sm font-extrabold text-civic-900">
-          🆕 New vendor? Register in 4 easy steps
+      <div className="w-full max-w-md rounded-3xl border-2 border-dashed border-vendor-300 bg-vendor-50 p-5 text-center shadow">
+        <h2 className="text-base font-extrabold text-civic-900">
+          🆕 New vendor? Register your stall
           <span className="block text-xs font-semibold text-slate-500">
-            नए विक्रेता? 4 आसान चरणों में पंजीकरण करें
+            नए विक्रेता? अपना ठेला पंजीकृत करें
           </span>
         </h2>
-        <ul className="mt-2.5 space-y-1.5 text-sm font-medium leading-relaxed text-slate-600">
-          <li>👤 Your name &amp; shop details</li>
-          <li>🪪 Aadhaar card photo (FSSAI licence for food vendors)</li>
-          <li>🏛️ Municipal verification, then your Digital Vendor ID with QR</li>
-        </ul>
-        <p className="mt-2.5 text-xs font-medium leading-relaxed text-slate-500">
-          Just log in with your mobile number above — registration starts
-          automatically for new vendors. No fees, no commission on UPI payments.
+        <p className="mt-2 text-sm font-medium leading-relaxed text-slate-600">
+          Registration is a separate page: verify mobile, stall details,
+          documents — then your stall shows on the customer map.
         </p>
+        <Link
+          href="/vendor/register"
+          className="mt-3 flex min-h-[56px] w-full items-center justify-center rounded-xl bg-vendor-600 py-4 text-lg font-extrabold text-white shadow transition hover:bg-vendor-700 active:scale-[0.98]"
+        >
+          📝 Register as a Vendor →
+        </Link>
       </div>
       <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow">
         <LanguageToggle />

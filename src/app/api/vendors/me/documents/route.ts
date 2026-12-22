@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { authFromRequest } from "@/lib/auth";
+import { authFromRequest, isDemoOtpMode } from "@/lib/auth";
 import { isOwnedUploadUrl, signDocuments } from "@/lib/document-access";
 
 const DOC_TYPES = ["AADHAAR", "FSSAI", "MUNICIPAL_CERT"];
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     }),
     // Replacing a document after approval sends the vendor back for
     // review (and off duty) until an admin approves the new document.
-    ...(vendor.verificationStatus === "APPROVED"
+    ...(vendor.verificationStatus === "APPROVED" && !isDemoOtpMode()
       ? [
           prisma.vendor.update({
             where: { phone: session.phone },

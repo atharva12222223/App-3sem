@@ -4,7 +4,6 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { api, clearSession, getSession } from "@/lib/api-client";
-import { VendorRegistration } from "@/components/vendor/VendorRegistration";
 import { DutyStatusToggle } from "@/components/vendor/DutyStatusToggle";
 import { DigitalIdCard } from "@/components/vendor/DigitalIdCard";
 import { DocumentUpload, DocRecord } from "@/components/vendor/DocumentUpload";
@@ -84,26 +83,24 @@ function DashboardInner() {
     );
   }
 
-  // New vendor (or ?register=1) → registration flow
+  // Logged in but not registered yet → dedicated registration page
   if (!vendor) {
     return (
-      <main className="mx-auto min-h-screen w-full max-w-md px-4 py-8 pb-nav">
-        <div className="rounded-3xl bg-white p-5 shadow-xl sm:p-6">
-          <p className="text-center text-[11px] font-extrabold uppercase tracking-widest text-vendor-600">
-            Sadak Vyapar · Street Vendor Registry
-          </p>
-          <h1 className="mb-1 mt-1 text-center text-2xl font-extrabold text-civic-900">
-            🛒 Vendor Registration
-          </h1>
-          <p className="mb-1 text-center font-semibold text-slate-500">
-            विक्रेता पंजीकरण
-          </p>
-          <p className="mb-6 text-center text-sm font-medium leading-relaxed text-slate-500">
-            Register your stall, get verified by the municipality, and receive
-            your Digital Vendor ID.
-          </p>
-          <VendorRegistration phone={sessionPhone} onRegistered={load} />
-        </div>
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 pb-24 text-center">
+        <div className="text-5xl" aria-hidden>🛒</div>
+        <h1 className="text-2xl font-extrabold text-civic-900">
+          Your stall is not registered yet
+        </h1>
+        <p className="max-w-sm text-sm font-semibold leading-relaxed text-slate-500">
+          Complete the vendor registration to save your stall, get your
+          Digital ID, and appear on the customer map.
+        </p>
+        <Link
+          href="/vendor/register"
+          className="flex min-h-[56px] w-full max-w-sm items-center justify-center rounded-xl bg-vendor-600 py-4 text-lg font-extrabold text-white shadow transition hover:bg-vendor-700 active:scale-[0.98]"
+        >
+          📝 Register your stall →
+        </Link>
       </main>
     );
   }

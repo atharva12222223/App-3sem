@@ -112,6 +112,7 @@ export function VendorRegistration({
   const [submitPhase, setSubmitPhase] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [liveOnMap, setLiveOnMap] = useState(false);
   // Resume state for a partially-completed submit.
   const profileCreated = useRef(false);
   const uploadedDocs = useRef<Set<DocType>>(new Set());
@@ -216,7 +217,7 @@ export function VendorRegistration({
     try {
       if (!profileCreated.current) {
         setSubmitPhase("Submitting your application… / आवेदन जमा हो रहा है…");
-        await api("/api/vendors", {
+        const res = await api<{ liveOnMap?: boolean }>("/api/vendors", {
           method: "POST",
           auth: true,
           body: {
@@ -232,6 +233,7 @@ export function VendorRegistration({
             ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
           },
         });
+        setLiveOnMap(!!res.liveOnMap);
         profileCreated.current = true;
       }
 
@@ -273,14 +275,20 @@ export function VendorRegistration({
         </div>
         <div>
           <h2 className="text-xl font-extrabold text-civic-900">
-            Application submitted!
+            {liveOnMap ? "Registration complete — you are live! 🎉" : "Application submitted!"}
           </h2>
           <p className="mt-1 font-semibold text-slate-500">
-            आवेदन जमा हो गया है 🙏
+            {liveOnMap ? "पंजीकरण पूरा — आपका ठेला मैप पर लाइव है 🙏" : "आवेदन जमा हो गया है 🙏"}
           </p>
-          <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-sm font-extrabold text-amber-900">
-            ⏳ Municipal approval pending / नगरपालिका स्वीकृति लंबित
-          </p>
+          {liveOnMap ? (
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-verified-300 bg-verified-50 px-3.5 py-1.5 text-sm font-extrabold text-verified-800">
+              📍 Your stall is now live on the map / आपका ठेला मैप पर लाइव है
+            </p>
+          ) : (
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-sm font-extrabold text-amber-900">
+              ⏳ Municipal approval pending / नगरपालिका स्वीकृति लंबित
+            </p>
+          )}
           <p className="mt-3 text-sm font-semibold text-slate-600">
             {fields.name} · Application ID{" "}
             <span className="font-mono font-extrabold text-civic-900">{applicationId}</span>
@@ -292,11 +300,17 @@ export function VendorRegistration({
             What happens next? / आगे क्या होगा?
           </h3>
           {[
-            {
-              icon: "🏛️",
-              en: "A municipal officer verifies your documents and details.",
-              hi: "नगरपालिका अधिकारी आपके दस्तावेज़ और जानकारी जाँचेंगे।",
-            },
+            liveOnMap
+              ? {
+                  icon: "📍",
+                  en: "Your stall is saved and showing on the customer map as Open Now.",
+                  hi: "आपका ठेला ग्राहक मैप पर Open Now दिख रहा है।",
+                }
+              : {
+                  icon: "🏛️",
+                  en: "A municipal officer verifies your documents and details.",
+                  hi: "नगरपालिका अधिकारी आपके दस्तावेज़ और जानकारी जाँचेंगे।",
+                },
             {
               icon: "🪪",
               en: "Once approved, your Digital Vendor ID with QR code is activated on your dashboard.",
@@ -328,6 +342,14 @@ export function VendorRegistration({
           </p>
         </div>
 
+        {liveOnMap && (
+          <a
+            href="/customer"
+            className="flex min-h-[56px] w-full items-center justify-center rounded-xl bg-civic-600 py-4 text-lg font-extrabold text-white shadow-lg transition hover:bg-civic-700 active:scale-[0.98]"
+          >
+            📍 View my stall on the map →
+          </a>
+        )}
         <button
           type="button"
           onClick={onRegistered}

@@ -20,7 +20,7 @@ function isFreshDuty(v: {
   // Seeded demo stalls have no phone pinging duty status; in demo mode
   // they are always treated as open. Real vendors (and demo stalls with
   // demo mode off) keep the stale-duty rule unchanged.
-  if (isDemoOtpMode() && isSeededDemoVendor(v.phone)) return true;
+  if (isDemoOtpMode() && (isSeededDemoVendor(v.phone) || v.dutyActive)) return true;
   return (
     v.dutyActive &&
     v.lastPingAt != null &&
@@ -78,7 +78,12 @@ export async function GET(req: NextRequest) {
                   // Demo stalls stay discoverable in demo mode even
                   // though their seed-time ping goes stale.
                   ...(demoExempt
-                    ? [{ phone: { in: [...DEMO_VENDOR_PHONES] } }]
+                    ? [
+                        { phone: { in: [...DEMO_VENDOR_PHONES] } },
+                        // Demo mode: vendors who registered and went on
+                        // duty stay on the map (no phone pinging duty).
+                        { dutyActive: true },
+                      ]
                     : []),
                 ],
               },
@@ -134,7 +139,9 @@ export async function GET(req: NextRequest) {
       dutyActive: isFreshDuty(v),
       // Keep client-side stale checks consistent for exempt demo stalls.
       lastPingAt:
-        demoExempt && isSeededDemoVendor(v.phone) ? new Date() : v.lastPingAt,
+        demoExempt && (isSeededDemoVendor(v.phone) || v.dutyActive)
+          ? new Date()
+          : v.lastPingAt,
       distanceKm:
         hasCoords && v.lat != null && v.lng != null
           ? haversineKm(lat, lng, v.lat, v.lng)
@@ -219,6 +226,11 @@ export async function POST(req: NextRequest) {
     select: { verificationStatus: true },
   });
 
+  // Demo mode: registration is saved AND the stall goes live on the
+  // customer map immediately (auto-approved, on duty at the pinned
+  // location) so the full register → discover flow can be shown.
+  // Real mode unchanged: PENDING until a municipal officer approves.
+  const demoMode = isDemoOtpMode();
   const vendor = await prisma.vendor.upsert({
     where: { phone: session.phone },
     // Re-submitting an application sends it back for municipal review:
@@ -227,19 +239,30 @@ export async function POST(req: NextRequest) {
     // the verified badge. Mirrors the document-replace rule.
     update: {
       ...data,
-      ...(existing && existing.verificationStatus !== "PENDING"
+      ...(demoMode
         ? {
-            verificationStatus: "PENDING",
+            verificationStatus: "APPROVED",
             rejectionReason: null,
-            dutyActive: false,
+            dutyActive: true,
+            lastPingAt: new Date(),
           }
-        : {}),
+        : existing && existing.verificationStatus !== "PENDING"
+          ? {
+              verificationStatus: "PENDING",
+              rejectionReason: null,
+              dutyActive: false,
+            }
+          : {}),
     },
     create: {
       phone: session.phone,
       ...data,
-      verificationStatus: "PENDING",
+      verificationStatus: demoMode ? "APPROVED" : "PENDING",
+      ...(demoMode ? { dutyActive: true, lastPingAt: new Date() } : {}),
     },
   });
-  return NextResponse.json({ vendor }, { status: 201 });
+  return NextResponse.json(
+    { vendor, liveOnMap: demoMode && vendor.verificationStatus === "APPROVED" },
+    { status: 201 }
+  );
 }
