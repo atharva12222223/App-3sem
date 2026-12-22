@@ -465,7 +465,7 @@ export function VendorRegistration({
               value={fields.ownerName}
               onChange={(e) => setField("ownerName", e.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, ownerName: true }))}
-              placeholder="e.g. Ramesh Kumar"
+              placeholder="e.g. Suresh Patil"
               aria-invalid={!!showError("ownerName", 1)}
               aria-describedby={showError("ownerName", 1) ? "err-ownerName" : undefined}
               className={inputCls(!!showError("ownerName", 1))}
@@ -516,7 +516,7 @@ export function VendorRegistration({
               value={fields.name}
               onChange={(e) => setField("name", e.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, name: true }))}
-              placeholder="e.g. Ramesh Chaat Bhandar"
+              placeholder="e.g. Patil Chaat Corner"
               aria-invalid={!!showError("name", 2)}
               aria-describedby={showError("name", 2) ? "err-name" : undefined}
               className={inputCls(!!showError("name", 2))}

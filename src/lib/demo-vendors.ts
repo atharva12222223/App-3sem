@@ -22,7 +22,6 @@ export const SGBIT_DEMO_VENDOR_PHONES = [
 
 /** Original Bengaluru demo vendors from the first seed. */
 export const LEGACY_DEMO_VENDOR_PHONES = [
-  "919876543210", // Ramesh Chaat Bhandar
   "919812345678", // Sunita Fresh Vegetables
 ] as const;
 
