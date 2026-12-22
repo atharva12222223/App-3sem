@@ -72,7 +72,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Main Navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 mx-auto max-w-lg border-t border-slate-200/80 bg-white/95 backdrop-blur-lg shadow-lg"
+      className="fixed bottom-0 left-0 right-0 z-50 mx-auto max-w-lg border-t border-slate-200/80 bg-white/95 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-lg sm:bottom-3 sm:rounded-3xl sm:border sm:shadow-xl"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       <div className="flex h-14 items-center justify-around px-1">
@@ -81,9 +81,9 @@ export function MobileBottomNav() {
             key={item.href}
             href={item.href}
             prefetch={true}
-            className={`relative flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-1 transition-all active:scale-90 ${
+            className={`relative mx-1 flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-all active:scale-90 ${
               item.active
-                ? "text-civic-700 font-extrabold"
+                ? "bg-civic-50 text-civic-700 font-extrabold"
                 : "text-slate-400 hover:text-slate-600 font-semibold"
             }`}
           >
@@ -94,7 +94,7 @@ export function MobileBottomNav() {
               {item.label}
             </span>
             {item.active && (
-              <span className="absolute bottom-0 h-0.5 w-8 rounded-full bg-civic-600" />
+              <span className="absolute bottom-1 h-1 w-6 rounded-full bg-civic-600" aria-hidden />
             )}
           </Link>
         ))}

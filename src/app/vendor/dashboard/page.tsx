@@ -57,8 +57,11 @@ function DashboardInner() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
-        <p className="animate-pulse text-lg font-bold text-slate-500">Loading… / लोड हो रहा है…</p>
+      <main className="mx-auto min-h-screen w-full max-w-md space-y-4 px-4 py-8 pb-nav" aria-label="Loading dashboard">
+        <div className="sv-skeleton h-24" />
+        <div className="sv-skeleton h-56" />
+        <div className="sv-skeleton h-64" />
+        <p className="text-center font-bold text-slate-500">Loading your dashboard… / लोड हो रहा है…</p>
       </main>
     );
   }
@@ -84,12 +87,21 @@ function DashboardInner() {
   // New vendor (or ?register=1) → registration flow
   if (!vendor) {
     return (
-      <main className="mx-auto min-h-screen w-full max-w-md px-4 py-8 pb-24">
-        <div className="rounded-3xl bg-white p-6 shadow-xl">
-          <h1 className="mb-1 text-center text-2xl font-extrabold text-civic-900">
-            🛒 New Vendor Registration
+      <main className="mx-auto min-h-screen w-full max-w-md px-4 py-8 pb-nav">
+        <div className="rounded-3xl bg-white p-5 shadow-xl sm:p-6">
+          <p className="text-center text-[11px] font-extrabold uppercase tracking-widest text-vendor-600">
+            Sadak Vyapar · Street Vendor Registry
+          </p>
+          <h1 className="mb-1 mt-1 text-center text-2xl font-extrabold text-civic-900">
+            🛒 Vendor Registration
           </h1>
-          <p className="mb-6 text-center text-slate-500">नया विक्रेता पंजीकरण</p>
+          <p className="mb-1 text-center font-semibold text-slate-500">
+            विक्रेता पंजीकरण
+          </p>
+          <p className="mb-6 text-center text-sm font-medium leading-relaxed text-slate-500">
+            Register your stall, get verified by the municipality, and receive
+            your Digital Vendor ID.
+          </p>
           <VendorRegistration phone={sessionPhone} onRegistered={load} />
         </div>
       </main>
@@ -97,7 +109,7 @@ function DashboardInner() {
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-md space-y-4 px-4 py-6 pb-24 pt-safe">
+    <main className="mx-auto min-h-screen w-full max-w-md space-y-4 px-4 py-6 pb-nav pt-safe">
       <div className="flex items-center justify-between">
         <Link href="/" className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 shadow-sm border border-slate-200 hover:bg-slate-50">
           ← Back to Home / मुख्य पृष्ठ
@@ -113,10 +125,23 @@ function DashboardInner() {
         </button>
       </div>
 
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-extrabold text-civic-900">Namaste, {vendor.name.split(" ")[0]} 🙏</h1>
-          <p className="text-sm font-semibold text-slate-500">+{vendor.phone}</p>
+      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-vendor-600 to-vendor-800 px-5 py-5 text-white shadow-lg">
+        <div aria-hidden className="pointer-events-none absolute -right-8 -top-12 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
+        <div className="relative">
+          <p className="sv-eyebrow text-vendor-100">🛒 Vendor Dashboard · विक्रेता डैशबोर्ड</p>
+          <h1 className="mt-1 text-2xl font-black tracking-tight">Namaste, {vendor.name.split(" ")[0]} 🙏</h1>
+          <p className="text-sm font-semibold text-vendor-100">+{vendor.phone}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-extrabold">
+            <span className="rounded-full bg-white/15 px-2.5 py-1 ring-1 ring-white/30">
+              {vendor.verificationStatus === "APPROVED" ? "✓ Municipality Verified" : vendor.verificationStatus === "REJECTED" ? "✗ Verification Rejected" : "⏳ Verification Pending"}
+            </span>
+            <span className="rounded-full bg-white/15 px-2.5 py-1 ring-1 ring-white/30">
+              {vendor.dutyActive ? "🟢 Open — visible to customers" : "🔴 Closed — not visible"}
+            </span>
+            <span className="rounded-full bg-white/15 px-2.5 py-1 ring-1 ring-white/30">
+              {vendor.ratingCount > 0 ? `⭐ ${vendor.rating.toFixed(1)} (${vendor.ratingCount})` : "⭐ No reviews yet"}
+            </span>
+          </div>
         </div>
       </header>
 
@@ -138,21 +163,29 @@ function DashboardInner() {
         </div>
       )}
 
+      {vendor.verificationStatus === "APPROVED" && (
+        <div className="rounded-2xl border-2 border-verified-500/30 bg-verified-50 p-4 text-center">
+          <p className="font-extrabold text-verified-700">✓ Municipality Verified / सत्यापित</p>
+          <p className="text-sm font-semibold text-verified-700/80">
+            Customers can find you on the map and scan your Digital ID QR.
+          </p>
+        </div>
+      )}
+
       <DutyStatusToggle initial={vendor.dutyActive} />
 
       <DigitalIdCard vendor={vendor} />
 
       <DocumentUpload documents={vendor.documents} onUploaded={load} />
 
-      <section className="rounded-2xl bg-white p-4 shadow">
+      <section className="sv-card p-5">
         <h2 className="mb-2 text-sm font-extrabold text-civic-900">🌐 भाषा / Language</h2>
         <LanguageToggle />
       </section>
 
-      <nav className="text-center">
-        <Link href="/" className="text-sm font-bold text-slate-500 underline">
-          ← Home / होम
-        </Link>
+      <nav className="flex gap-2">
+        <Link href="/customer" className="sv-btn-ghost flex-1">📍 See public map</Link>
+        <Link href="/" className="sv-btn-ghost flex-1">← Home / होम</Link>
       </nav>
     </main>
   );

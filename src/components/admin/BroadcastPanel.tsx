@@ -65,8 +65,11 @@ export function BroadcastPanel({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-      <form onSubmit={send} className="space-y-4 rounded-2xl bg-white p-5 shadow">
-        <h2 className="text-lg font-extrabold text-civic-900">📢 New Broadcast</h2>
+      <form onSubmit={send} className="sv-card space-y-4 p-5 sm:p-6">
+        <div>
+          <h2 className="text-lg font-black tracking-tight text-civic-900">📢 New Broadcast</h2>
+          <p className="text-sm font-medium text-slate-500">Pick a template or write your own — vendors get it as push + SMS.</p>
+        </div>
 
         <div>
           <p className="mb-2 text-sm font-bold text-slate-700">Quick templates:</p>
@@ -98,7 +101,7 @@ export function BroadcastPanel({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Traffic Diversion Advisory"
-            className="w-full rounded-xl border-2 border-slate-300 px-3 py-2.5 font-semibold focus:border-civic-600 focus:outline-none"
+            className="sv-input text-base"
           />
         </div>
 
@@ -113,10 +116,10 @@ export function BroadcastPanel({
             maxLength={300}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="w-full rounded-xl border-2 border-slate-300 px-3 py-2.5 focus:border-civic-600 focus:outline-none"
+            className="sv-input text-base"
           />
-          <p className="mt-1 text-right text-xs font-semibold text-slate-400">
-            {message.length}/300
+          <p className={`mt-1 text-right text-xs font-bold ${message.length > 270 ? "text-amber-600" : "text-slate-400"}`}>
+            {message.length}/300{message.length > 270 ? " — nearly at the SMS limit" : ""}
           </p>
         </div>
 
@@ -129,7 +132,7 @@ export function BroadcastPanel({
               id="bc-aud"
               value={audience}
               onChange={(e) => setAudience(e.target.value)}
-              className="w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 font-semibold focus:border-civic-600 focus:outline-none"
+              className="sv-input text-base"
             >
               <option value="ALL_VENDORS">👥 All registered vendors</option>
               {zones.map((z) => (
@@ -168,30 +171,47 @@ export function BroadcastPanel({
           </div>
         </div>
 
+        {(title || message) && (
+          <div aria-label="Broadcast preview" className="rounded-2xl bg-slate-900 p-4 text-white shadow-inner">
+            <p className="sv-eyebrow text-slate-400">Preview · as vendors see it</p>
+            <p className="mt-2 font-extrabold">{title || "Broadcast title"}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm font-medium leading-relaxed text-slate-200">{message || "Your message will appear here…"}</p>
+            <p className="mt-2 text-xs font-bold text-slate-400">
+              {audience === "ALL_VENDORS" ? "👥 All registered vendors" : audience.startsWith("ZONE:") ? `🗺️ ${zones.find((z) => `ZONE:${z.id}` === audience)?.name ?? "Selected zone"}` : `Category: ${audience.replace("CATEGORY:", "")}`}
+              {" · "}{channel === "PUSH_SMS" ? "Push + SMS" : channel}
+            </p>
+          </div>
+        )}
+
         {error && (
-          <p role="alert" className="rounded-lg bg-red-100 p-3 font-semibold text-red-800">⚠️ {error}</p>
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-bold text-red-800">⚠️ {error}</p>
         )}
         {result && (
-          <p role="status" className="rounded-lg bg-green-100 p-3 font-semibold text-green-800">{result}</p>
+          <p role="status" className="rounded-xl border border-verified-500/30 bg-verified-50 p-3.5 text-sm font-bold text-verified-700">{result}</p>
         )}
 
         <button
           type="submit"
           disabled={busy || !title || !message}
-          className="w-full rounded-xl bg-civic-900 py-3.5 text-lg font-extrabold text-white shadow disabled:opacity-50"
+          className="min-h-[56px] w-full rounded-xl bg-civic-900 py-3.5 text-lg font-extrabold text-white shadow transition hover:bg-civic-800 active:scale-[0.99] disabled:opacity-50"
         >
           {busy ? "Sending…" : "🚀 Send Broadcast"}
         </button>
       </form>
 
-      <div className="rounded-2xl bg-white p-5 shadow">
-        <h2 className="mb-3 text-lg font-extrabold text-civic-900">🕘 Broadcast History</h2>
+      <div className="sv-card p-5 sm:p-6">
+        <h2 className="text-lg font-black tracking-tight text-civic-900">🕘 Broadcast History</h2>
+        <p className="mb-4 text-sm font-medium text-slate-500">{history.length === 0 ? "Nothing sent yet." : `${history.length} broadcast${history.length === 1 ? "" : "s"} sent to vendors.`}</p>
         <ul className="space-y-3">
           {history.length === 0 && (
-            <li className="text-sm text-slate-500">No broadcasts sent yet.</li>
+            <li className="rounded-2xl bg-slate-50 p-8 text-center">
+              <p className="text-4xl" aria-hidden>📭</p>
+              <p className="mt-2 font-extrabold text-slate-700">No broadcasts sent yet</p>
+              <p className="mt-1 text-sm font-medium text-slate-500">Use a quick template to send your first vendor alert.</p>
+            </li>
           )}
           {history.map((b) => (
-            <li key={b.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+            <li key={b.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-4 transition hover:bg-white hover:shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <p className="font-extrabold text-slate-800">{b.title}</p>
                 <span

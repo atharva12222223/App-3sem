@@ -51,6 +51,25 @@ async function main() {
     },
   });
 
+  // SGBIT = S.G. Balekundri Institute of Technology, Shivabasava Nagar,
+  // Nehru Nagar, Belagavi 590010. Centre approx 15.8155, 74.4920.
+  const sgbitZoneData = {
+    name: "SGBIT College Road, Shivabasav Nagar",
+    type: "VENDING",
+    region: "Shivabasav Nagar, Belagavi 590010",
+    polygon: JSON.stringify([
+      [15.818, 74.4898],
+      [15.818, 74.4942],
+      [15.8128, 74.4942],
+      [15.8128, 74.4898],
+    ]),
+  };
+  const sgbitZone = await prisma.vendingZone.upsert({
+    where: { id: "zone-sgbit-college-road" },
+    update: sgbitZoneData,
+    create: { id: "zone-sgbit-college-road", ...sgbitZoneData },
+  });
+
   const vendors = [
     {
       phone: "919876543210",
@@ -82,6 +101,131 @@ async function main() {
       lastPingAt: new Date(),
       zoneId: ward.id,
     },
+    // ── SGBIT demo stalls (Belagavi) ──────────────────────────────
+    // Phones 919800000011–18 are clearly-demo sequential numbers.
+    // Keep in sync with SGBIT_DEMO_VENDOR_PHONES in
+    // src/lib/demo-vendors.ts (used for the demo-mode stale-duty
+    // exemption in the vendor APIs).
+    {
+      phone: "919800000011",
+      name: "Belagavi Kunda & Chaat Corner",
+      nameVernacular: "ಬೆಳಗಾವಿ ಕುಂದಾ ಮತ್ತು ಚಾಟ್ ಕಾರ್ನರ್",
+      category: "CHAAT",
+      verificationStatus: "APPROVED",
+      upiId: "kunda.chaat@okaxis",
+      lat: 15.8159,
+      lng: 74.4924,
+      rating: 4.7,
+      ratingCount: 214,
+      dutyActive: true,
+      lastPingAt: new Date(),
+      zoneId: sgbitZone.id,
+    },
+    {
+      phone: "919800000012",
+      name: "Nehru Nagar Tea Stall",
+      nameVernacular: "ನೆಹರು ನಗರ ಚಹಾ ಅಂಗಡಿ",
+      category: "FOOD",
+      verificationStatus: "APPROVED",
+      upiId: "nehrunagar.tea@okhdfcbank",
+      lat: 15.8151,
+      lng: 74.4915,
+      rating: 4.6,
+      ratingCount: 189,
+      dutyActive: true,
+      lastPingAt: new Date(),
+      zoneId: sgbitZone.id,
+    },
+    {
+      phone: "919800000013",
+      name: "Fresh Sugarcane & Juice",
+      nameVernacular: "ತಾಜಾ ಕಬ್ಬಿನ ರಸ ಮತ್ತು ಜ್ಯೂಸ್",
+      category: "FOOD",
+      verificationStatus: "APPROVED",
+      upiId: "fresh.juice@okicici",
+      lat: 15.8163,
+      lng: 74.4931,
+      rating: 4.5,
+      ratingCount: 132,
+      dutyActive: true,
+      lastPingAt: new Date(),
+      zoneId: sgbitZone.id,
+    },
+    {
+      phone: "919800000014",
+      name: "Shivabasav Nagar Momos",
+      nameVernacular: "ಶಿವಬಸವ ನಗರ ಮೊಮೊಸ್",
+      category: "FOOD",
+      verificationStatus: "APPROVED",
+      upiId: "shivabasav.momos@ybl",
+      lat: 15.8146,
+      lng: 74.4928,
+      rating: 4.4,
+      ratingCount: 98,
+      dutyActive: true,
+      lastPingAt: new Date(),
+      zoneId: sgbitZone.id,
+    },
+    {
+      phone: "919800000015",
+      name: "SGBIT Gate Dosa & Idli",
+      nameVernacular: "ಎಸ್‌ಜಿಬಿಐಟಿ ಗೇಟ್ ದೋಸೆ ಮತ್ತು ಇಡ್ಲಿ",
+      category: "FOOD",
+      verificationStatus: "APPROVED",
+      upiId: "sgbitgate.dosa@okaxis",
+      lat: 15.8157,
+      lng: 74.4912,
+      rating: 4.8,
+      ratingCount: 256,
+      dutyActive: true,
+      lastPingAt: new Date(),
+      zoneId: sgbitZone.id,
+    },
+    {
+      phone: "919800000016",
+      name: "Nehru Nagar Bakery",
+      nameVernacular: "ನೆಹರು ನಗರ ಬೇಕರಿ",
+      category: "FOOD",
+      verificationStatus: "APPROVED",
+      upiId: "nehrunagar.bakery@okhdfcbank",
+      lat: 15.8142,
+      lng: 74.4908,
+      rating: 4.3,
+      ratingCount: 87,
+      dutyActive: true,
+      lastPingAt: new Date(),
+      zoneId: sgbitZone.id,
+    },
+    {
+      phone: "919800000017",
+      name: "Vidyarthi Stationery & Xerox",
+      nameVernacular: "ವಿದ್ಯಾರ್ಥಿ ಸ್ಟೇಷನರಿ ಮತ್ತು ಜೆರಾಕ್ಸ್",
+      category: "OTHER",
+      verificationStatus: "APPROVED",
+      upiId: "vidyarthi.xerox@okicici",
+      lat: 15.817,
+      lng: 74.4905,
+      rating: 4.6,
+      ratingCount: 143,
+      dutyActive: true,
+      lastPingAt: new Date(),
+      zoneId: sgbitZone.id,
+    },
+    {
+      phone: "919800000018",
+      name: "Fresh Fruit Cart — Shivabasav Nagar",
+      nameVernacular: "ತಾಜಾ ಹಣ್ಣಿನ ಗಾಡಿ",
+      category: "FRUITS",
+      verificationStatus: "APPROVED",
+      upiId: "freshfruit.cart@ybl",
+      lat: 15.8138,
+      lng: 74.4935,
+      rating: 4.4,
+      ratingCount: 76,
+      dutyActive: true,
+      lastPingAt: new Date(),
+      zoneId: sgbitZone.id,
+    },
   ];
 
   // Clean up any old pending demo vendors
@@ -90,7 +234,17 @@ async function main() {
   });
 
   for (const v of vendors) {
-    await prisma.vendor.upsert({ where: { phone: v.phone }, update: {}, create: v });
+    // Refresh demo stalls on every (re)deploy: ensure-db re-runs this
+    // seed on each Vercel build, so duty ping/coords must not stay at
+    // their first-seed values or the 5-minute stale-duty rule hides
+    // them. rating/ratingCount are create-only so real reviews that
+    // later move the average are not reset by a redeploy.
+    const { rating, ratingCount, ...refresh } = v;
+    await prisma.vendor.upsert({
+      where: { phone: v.phone },
+      update: { ...refresh, dutyActive: true, lastPingAt: new Date() },
+      create: v,
+    });
   }
 
   await prisma.document.upsert({
@@ -133,7 +287,39 @@ async function main() {
     },
   });
 
-  console.log(`Seeded zones: ${ward.name}, ${noVending.name}; ${vendors.length} vendors; 1 admin; 1 customer + review`);
+  // A few reviews on SGBIT stalls (one per vendor for the demo
+  // customer, per the vendor+customer unique constraint).
+  const sgbitReviews = [
+    {
+      vendorPhone: "919800000011",
+      rating: 5,
+      comment: "Kunda with chaat near SGBIT gate — best combo after classes!",
+    },
+    {
+      vendorPhone: "919800000015",
+      rating: 5,
+      comment: "Crispy dosa and soft idli, pocket-friendly for students.",
+    },
+    {
+      vendorPhone: "919800000012",
+      rating: 4,
+      comment: "Strong chai, quick service during the break rush.",
+    },
+  ];
+  for (const r of sgbitReviews) {
+    await prisma.review.upsert({
+      where: {
+        vendorPhone_customerPhone: {
+          vendorPhone: r.vendorPhone,
+          customerPhone: "919600012345",
+        },
+      },
+      update: {},
+      create: { ...r, customerPhone: "919600012345" },
+    });
+  }
+
+  console.log(`Seeded zones: ${ward.name}, ${noVending.name}, ${sgbitZone.name}; ${vendors.length} vendors; 1 admin; 1 customer + ${1 + sgbitReviews.length} reviews`);
 }
 
 main()

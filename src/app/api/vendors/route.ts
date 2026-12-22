@@ -1,14 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { authFromRequest } from "@/lib/auth";
+import { authFromRequest, isDemoOtpMode } from "@/lib/auth";
 import { haversineKm } from "@/lib/geo";
-import { isValidUpiId } from "@/lib/upi";
+import {
+  normalizeVendorInput,
+  validateVendorPayload,
+} from "@/lib/vendor-validation";
+import { DEMO_VENDOR_PHONES, isSeededDemoVendor } from "@/lib/demo-vendors";
 
 // A vendor who stops pinging (app closed, phone dead) is treated as
 // closed after this long, even if dutyActive is still true in the DB.
 const DUTY_STALE_MS = 5 * 60 * 1000;
 
-function isFreshDuty(v: { dutyActive: boolean; lastPingAt: Date | null }): boolean {
+function isFreshDuty(v: {
+  phone: string;
+  dutyActive: boolean;
+  lastPingAt: Date | null;
+}): boolean {
+  // Seeded demo stalls have no phone pinging duty status; in demo mode
+  // they are always treated as open. Real vendors (and demo stalls with
+  // demo mode off) keep the stale-duty rule unchanged.
+  if (isDemoOtpMode() && isSeededDemoVendor(v.phone)) return true;
   return (
     v.dutyActive &&
     v.lastPingAt != null &&
@@ -47,25 +59,48 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const demoExempt = isDemoOtpMode();
   const vendors = await prisma.vendor.findMany({
     where: {
       verificationStatus: "APPROVED",
-      ...(dutyOnly
-        ? {
-            dutyActive: true,
-            lastPingAt: { gte: new Date(Date.now() - DUTY_STALE_MS) },
-          }
-        : {}),
       ...(category && category !== "ALL" ? { category } : {}),
-      ...(q
-        ? {
-            OR: [
-              { name: { contains: q, mode: "insensitive" as const } },
-              { nameVernacular: { contains: q, mode: "insensitive" as const } },
-              { category: { contains: q.toUpperCase() } },
-            ],
-          }
-        : {}),
+      // AND-composed so the duty OR and the search OR cannot clobber
+      // each other as duplicate keys.
+      AND: [
+        ...(dutyOnly
+          ? [
+              {
+                OR: [
+                  {
+                    dutyActive: true,
+                    lastPingAt: { gte: new Date(Date.now() - DUTY_STALE_MS) },
+                  },
+                  // Demo stalls stay discoverable in demo mode even
+                  // though their seed-time ping goes stale.
+                  ...(demoExempt
+                    ? [{ phone: { in: [...DEMO_VENDOR_PHONES] } }]
+                    : []),
+                ],
+              },
+            ]
+          : []),
+        ...(q
+          ? [
+              {
+                OR: [
+                  { name: { contains: q, mode: "insensitive" as const } },
+                  {
+                    nameVernacular: {
+                      contains: q,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                  { category: { contains: q.toUpperCase() } },
+                ],
+              },
+            ]
+          : []),
+      ],
     },
     // Explicit public fields only. phone stays because cards/map use it
     // as the profile link and call target; it is a business contact the
@@ -77,6 +112,11 @@ export async function GET(req: NextRequest) {
       category: true,
       verificationStatus: true,
       upiId: true,
+      // Public business details only — ownerName and the exact stall
+      // address stay private to the vendor/admin views.
+      area: true,
+      city: true,
+      description: true,
       lat: true,
       lng: true,
       rating: true,
@@ -92,6 +132,9 @@ export async function GET(req: NextRequest) {
     .map((v) => ({
       ...v,
       dutyActive: isFreshDuty(v),
+      // Keep client-side stale checks consistent for exempt demo stalls.
+      lastPingAt:
+        demoExempt && isSeededDemoVendor(v.phone) ? new Date() : v.lastPingAt,
       distanceKm:
         hasCoords && v.lat != null && v.lng != null
           ? haversineKm(lat, lng, v.lat, v.lng)
@@ -104,39 +147,97 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/vendors — register a new vendor profile (requires VENDOR token)
+// Body: { name, category, ownerName?, nameVernacular?, upiId?, address?,
+//         area?, city?, description?, lat?, lng?, zoneId? }
+// name + category stay the only required fields (existing contract);
+// every field that IS sent is trimmed and validated.
 export async function POST(req: NextRequest) {
   const session = authFromRequest(req, "VENDOR");
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
-  const { name, nameVernacular, category, upiId, lat, lng, zoneId } = body ?? {};
-  if (typeof name !== "string" || !name.trim() || typeof category !== "string" || !category) {
-    return NextResponse.json({ error: "name and category are required" }, { status: 400 });
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
+  const { lat, lng, zoneId } = body;
+  const input = normalizeVendorInput(body);
+
+  const fieldErrors = validateVendorPayload(input);
+  const firstError = Object.values(fieldErrors)[0];
+  if (firstError) {
+    return NextResponse.json({ error: firstError, fieldErrors }, { status: 400 });
+  }
+
+  // Coordinates must come as a finite pair — NaN previously slipped past
+  // the range checks (all NaN comparisons are false) and crashed Prisma.
+  const hasLat = lat !== undefined && lat !== null;
+  const hasLng = lng !== undefined && lng !== null;
   if (
-    (lat !== undefined && lat !== null &&
-      (typeof lat !== "number" || lat < -90 || lat > 90)) ||
-    (lng !== undefined && lng !== null &&
-      (typeof lng !== "number" || lng < -180 || lng > 180))
+    hasLat !== hasLng ||
+    (hasLat &&
+      (typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90 ||
+        typeof lng !== "number" || !Number.isFinite(lng) || lng < -180 || lng > 180))
   ) {
     return NextResponse.json({ error: "Invalid coordinates" }, { status: 400 });
   }
-  if (upiId && (typeof upiId !== "string" || !isValidUpiId(upiId))) {
-    return NextResponse.json({ error: "Invalid UPI ID" }, { status: 400 });
+
+  if (zoneId !== undefined && zoneId !== null) {
+    if (typeof zoneId !== "string" || !zoneId) {
+      return NextResponse.json({ error: "Invalid zoneId" }, { status: 400 });
+    }
+    const zone = await prisma.vendingZone.findUnique({
+      where: { id: zoneId },
+      select: { id: true },
+    });
+    if (!zone) {
+      return NextResponse.json({ error: "Unknown vending zone" }, { status: 400 });
+    }
   }
+
+  // Optional fields: absent from the body = leave unchanged on update
+  // (undefined), present-but-empty = clear (null). This keeps older
+  // clients from wiping fields they don't know about when re-registering.
+  const optional = (key: string, value: string) =>
+    key in body ? value || null : undefined;
+  const data = {
+    ownerName: optional("ownerName", input.ownerName),
+    name: input.name,
+    nameVernacular: optional("nameVernacular", input.nameVernacular),
+    category: input.category,
+    upiId: optional("upiId", input.upiId),
+    address: optional("address", input.address),
+    area: optional("area", input.area),
+    city: optional("city", input.city),
+    description: optional("description", input.description),
+    lat: hasLat ? lat : undefined,
+    lng: hasLng ? lng : undefined,
+    zoneId: "zoneId" in body ? zoneId ?? null : undefined,
+  };
+
+  const existing = await prisma.vendor.findUnique({
+    where: { phone: session.phone },
+    select: { verificationStatus: true },
+  });
 
   const vendor = await prisma.vendor.upsert({
     where: { phone: session.phone },
-    update: { name, nameVernacular, category, upiId, lat, lng, zoneId },
+    // Re-submitting an application sends it back for municipal review:
+    // a REJECTED vendor previously stayed REJECTED with the old reason,
+    // and an APPROVED vendor could change identity fields while keeping
+    // the verified badge. Mirrors the document-replace rule.
+    update: {
+      ...data,
+      ...(existing && existing.verificationStatus !== "PENDING"
+        ? {
+            verificationStatus: "PENDING",
+            rejectionReason: null,
+            dutyActive: false,
+          }
+        : {}),
+    },
     create: {
       phone: session.phone,
-      name,
-      nameVernacular,
-      category,
-      upiId,
-      lat,
-      lng,
-      zoneId,
+      ...data,
       verificationStatus: "PENDING",
     },
   });

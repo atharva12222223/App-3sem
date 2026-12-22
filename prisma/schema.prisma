@@ -15,9 +15,14 @@ datasource db {
 
 model Vendor {
   phone              String   @id // E.164 without '+', e.g. "919876543210"
-  name               String
+  ownerName          String?  // Vendor's own full name (registration step 1)
+  name               String   // Shop / cart name shown to customers
   nameVernacular     String?  // Name in local script (हिन्दी, ಕನ್ನಡ, मराठी…)
   category           String   // FOOD | VEGETABLES | CLOTHING | FLOWERS | CHAAT …
+  address            String?  // Stall address / landmark
+  area               String?  // Locality, e.g. "Shivajinagar"
+  city               String?  // e.g. "Belagavi"
+  description        String?  // Short "what we sell" blurb for customers
   zoneId             String?
   zone               VendingZone? @relation(fields: [zoneId], references: [id])
   verificationStatus String   @default("PENDING") // PENDING | APPROVED | REJECTED

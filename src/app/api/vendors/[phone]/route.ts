@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isDemoOtpMode } from "@/lib/auth";
+import { isSeededDemoVendor } from "@/lib/demo-vendors";
 
 const DUTY_STALE_MS = 5 * 60 * 1000;
 
@@ -33,15 +35,21 @@ export async function GET(
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }
 
+  // Same demo-mode exemption as discovery (src/app/api/vendors/route.ts):
+  // seeded demo stalls are treated as open; everyone else needs a
+  // fresh duty ping.
+  const demoExempt = isDemoOtpMode() && isSeededDemoVendor(vendor.phone);
   const onDuty =
-    vendor.dutyActive &&
-    vendor.lastPingAt != null &&
-    Date.now() - vendor.lastPingAt.getTime() < DUTY_STALE_MS;
+    demoExempt ||
+    (vendor.dutyActive &&
+      vendor.lastPingAt != null &&
+      Date.now() - vendor.lastPingAt.getTime() < DUTY_STALE_MS);
 
   return NextResponse.json({
     vendor: {
       ...vendor,
       dutyActive: onDuty,
+      lastPingAt: demoExempt ? new Date() : vendor.lastPingAt,
       lat: onDuty ? vendor.lat : null,
       lng: onDuty ? vendor.lng : null,
     },

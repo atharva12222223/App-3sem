@@ -135,7 +135,7 @@ export default function VendorDetailPage() {
   const cat = categoryInfo(vendor.category);
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-lg space-y-4 px-4 py-4 pb-24 pt-safe">
+    <main className="mx-auto min-h-screen w-full max-w-lg space-y-4 px-4 py-4 pb-nav pt-safe">
       <Link href="/customer" className="inline-block text-sm font-bold text-civic-600 underline">
         ← Back to map / नक्शे पर वापस
       </Link>

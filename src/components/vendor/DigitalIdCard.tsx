@@ -59,8 +59,10 @@ export function DigitalIdCard({ vendor }: { vendor: DigitalIdVendor }) {
   }, [profileUrl]);
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-civic-900 to-civic-600 p-5 text-white shadow-xl">
-      <div className="flex items-start justify-between gap-3">
+    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-civic-900 via-civic-800 to-civic-600 p-5 text-white shadow-xl ring-1 ring-civic-900/20">
+      <div aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-vendor-500/25 blur-2xl" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-vendor-500 via-amber-400 to-verified-500" />
+      <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-widest opacity-80">
             🪪 Digital Vendor ID / डिजिटल विक्रेता पहचान
@@ -72,7 +74,7 @@ export function DigitalIdCard({ vendor }: { vendor: DigitalIdVendor }) {
 
       {/* Stacks vertically on very narrow phones so the QR never crushes
           the vendor details; side-by-side from ~400px up. */}
-      <div className="mt-4 flex flex-col items-center gap-4 min-[400px]:flex-row min-[400px]:items-start">
+      <div className="relative mt-4 flex flex-col items-center gap-4 min-[400px]:flex-row min-[400px]:items-start">
         <div className="w-full min-w-0 flex-1 space-y-2 text-center min-[400px]:text-left">
           <div>
             <p className="break-words text-lg font-extrabold leading-tight">{vendor.name}</p>
@@ -142,6 +144,9 @@ export function DigitalIdCard({ vendor }: { vendor: DigitalIdVendor }) {
           </div>
         </div>
       </div>
+      <p className="relative mt-4 border-t border-white/15 pt-3 text-center text-xs font-bold text-civic-100">
+        📷 Customers scan the QR to view your profile, reviews &amp; pay via UPI · Sadak Vyapar
+      </p>
     </div>
   );
 }
