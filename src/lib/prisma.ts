@@ -5,7 +5,11 @@ import { PrismaClient } from "@prisma/client";
 // "STORAGE"). Prisma reads DATABASE_URL, so map the prefixed variable
 // across when DATABASE_URL is missing or still a placeholder.
 const dbUrl = process.env.DATABASE_URL;
-if (!dbUrl || !/^postgres(ql)?:\/\//.test(dbUrl)) {
+const isPlaceholder =
+  !dbUrl ||
+  !/^postgres(ql)?:\/\//.test(dbUrl) ||
+  /@(localhost|127\.0\.0\.1)[:/]/.test(dbUrl);
+if (isPlaceholder) {
   const fallback =
     process.env.STORAGE_DATABASE_URL ||
     process.env.STORAGE_POSTGRES_PRISMA_URL ||

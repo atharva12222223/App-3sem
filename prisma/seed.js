@@ -2,7 +2,12 @@
 const { PrismaClient } = require("@prisma/client");
 
 // Same prefixed-env fallback as src/lib/prisma.ts (Vercel Neon integration).
-if (!process.env.DATABASE_URL || !/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL)) {
+const seedDbUrl = process.env.DATABASE_URL;
+if (
+  !seedDbUrl ||
+  !/^postgres(ql)?:\/\//.test(seedDbUrl) ||
+  /@(localhost|127\.0\.0\.1)[:/]/.test(seedDbUrl)
+) {
   const fallback =
     process.env.STORAGE_DATABASE_URL ||
     process.env.STORAGE_POSTGRES_PRISMA_URL ||
