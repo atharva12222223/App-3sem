@@ -1,5 +1,14 @@
 // Seed demo data for local development. Run: npm run db:seed
 const { PrismaClient } = require("@prisma/client");
+
+// Same prefixed-env fallback as src/lib/prisma.ts (Vercel Neon integration).
+if (!process.env.DATABASE_URL || !/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL)) {
+  const fallback =
+    process.env.STORAGE_DATABASE_URL ||
+    process.env.STORAGE_POSTGRES_PRISMA_URL ||
+    process.env.STORAGE_POSTGRES_URL;
+  if (fallback) process.env.DATABASE_URL = fallback;
+}
 const prisma = new PrismaClient();
 
 async function main() {
