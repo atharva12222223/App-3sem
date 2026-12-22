@@ -80,12 +80,44 @@ async function sendSmsViaFast2Sms(phone: string, otp: string): Promise<void> {
 
   const url = "https://www.fast2sms.com/dev/bulkV2";
 
-  const body = new URLSearchParams({
-    route: "otp", // OTP route (DLT-approved for all operators)
-    variables_values: otp, // The OTP digits
-    numbers: mobileNumber,
-    flash: "0",
-  });
+  // Route is configurable because Fast2SMS gates each route differently:
+  // - "otp" (default): needs website verification in the Fast2SMS panel
+  //   (OTP Message menu), otherwise error 996.
+  // - "q" (Quick SMS, no DLT): needs Quick API Access on + one recharge
+  //   of Rs.100 or more, otherwise errors 428/999.
+  // - "dlt": needs DLT registration; set FAST2SMS_SENDER_ID and
+  //   FAST2SMS_TEMPLATE_ID (the template Message ID from DLT Manager).
+  const route = (process.env.FAST2SMS_ROUTE || "otp").trim().toLowerCase();
+  let body: URLSearchParams;
+  if (route === "q") {
+    body = new URLSearchParams({
+      route: "q",
+      message: `Your Sadak Vyapar OTP is ${otp}. It is valid for 10 minutes. Do not share it with anyone.`,
+      numbers: mobileNumber,
+    });
+  } else if (route === "dlt") {
+    const senderId = process.env.FAST2SMS_SENDER_ID;
+    const templateId = process.env.FAST2SMS_TEMPLATE_ID;
+    if (!senderId || !templateId) {
+      throw new Error(
+        "FAST2SMS_ROUTE=dlt needs FAST2SMS_SENDER_ID and FAST2SMS_TEMPLATE_ID"
+      );
+    }
+    body = new URLSearchParams({
+      route: "dlt",
+      sender_id: senderId,
+      message: templateId,
+      variables_values: otp,
+      numbers: mobileNumber,
+    });
+  } else {
+    body = new URLSearchParams({
+      route: "otp",
+      variables_values: otp, // The OTP digits
+      numbers: mobileNumber,
+      flash: "0",
+    });
+  }
 
   const res = await fetch(url, {
     method: "POST",
