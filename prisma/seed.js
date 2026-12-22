@@ -72,21 +72,6 @@ async function main() {
 
   const vendors = [
     {
-      phone: "919876543210",
-      name: "Ramesh Chaat Bhandar",
-      nameVernacular: "रमेश चाट भंडार",
-      category: "CHAAT",
-      verificationStatus: "APPROVED",
-      upiId: "9876543210@ybl",
-      lat: 12.9822,
-      lng: 77.6055,
-      rating: 4.5,
-      ratingCount: 128,
-      dutyActive: true,
-      lastPingAt: new Date(),
-      zoneId: ward.id,
-    },
-    {
       phone: "919812345678",
       name: "Sunita Fresh Vegetables",
       nameVernacular: "ಸುನಿತಾ ತಾಜಾ ತರಕಾರಿ",
@@ -228,9 +213,11 @@ async function main() {
     },
   ];
 
-  // Clean up any old pending demo vendors
+  // Clean up old demo vendors that should no longer appear
+  // (919876543210 = removed Ramesh Chaat Bhandar demo; cascade
+  // deletes its documents/reviews/favourites).
   await prisma.vendor.deleteMany({
-    where: { phone: { in: ["919800011122", "919777788899"] } },
+    where: { phone: { in: ["919800011122", "919777788899", "919876543210"] } },
   });
 
   for (const v of vendors) {
@@ -247,16 +234,6 @@ async function main() {
     });
   }
 
-  await prisma.document.upsert({
-    where: { vendorPhone_type: { vendorPhone: "919876543210", type: "AADHAAR" } },
-    update: {},
-    create: {
-      vendorPhone: "919876543210",
-      type: "AADHAAR",
-      fileUrl: "/uploads/demo/aadhaar-masked.pdf",
-      status: "APPROVED",
-    },
-  });
 
   await prisma.admin.upsert({
     where: { id: "admin-1" },
@@ -276,16 +253,6 @@ async function main() {
     create: { phone: "919600012345", name: "Demo Customer" },
   });
 
-  await prisma.review.upsert({
-    where: { vendorPhone_customerPhone: { vendorPhone: "919876543210", customerPhone: "919600012345" } },
-    update: {},
-    create: {
-      vendorPhone: "919876543210",
-      customerPhone: "919600012345",
-      rating: 5,
-      comment: "Best pani puri in the ward! Fresh water, quick service.",
-    },
-  });
 
   // A few reviews on SGBIT stalls (one per vendor for the demo
   // customer, per the vendor+customer unique constraint).
@@ -319,7 +286,7 @@ async function main() {
     });
   }
 
-  console.log(`Seeded zones: ${ward.name}, ${noVending.name}, ${sgbitZone.name}; ${vendors.length} vendors; 1 admin; 1 customer + ${1 + sgbitReviews.length} reviews`);
+  console.log(`Seeded zones: ${ward.name}, ${noVending.name}, ${sgbitZone.name}; ${vendors.length} vendors; 1 admin; 1 customer + ${sgbitReviews.length} reviews`);
 }
 
 main()

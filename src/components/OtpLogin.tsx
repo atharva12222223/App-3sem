@@ -109,13 +109,13 @@ export function OtpLogin({ role, icon, title, subtitle, onLoggedIn }: Props) {
             <button
               type="button"
               onClick={() => {
-                if (role === "VENDOR") setPhone("9876543210");
+                if (role === "VENDOR") setPhone("9800000015");
                 else if (role === "ADMIN") setPhone("9900011122");
                 else setPhone("9600012345");
               }}
               className="w-full rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200 active:scale-98 transition"
             >
-              ⚡ Fill Demo {role === "VENDOR" ? "Vendor (Ramesh)" : role === "ADMIN" ? "Admin (Kavya)" : "Customer"}
+              ⚡ Fill Demo {role === "VENDOR" ? "Vendor (SGBIT Dosa)" : role === "ADMIN" ? "Admin (Kavya)" : "Customer"}
             </button>
           </div>
         </form>

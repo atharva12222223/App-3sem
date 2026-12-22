@@ -16,7 +16,7 @@ describe("demo vendor allowlist", () => {
 
   it("recognises seeded demo vendors only", () => {
     expect(isSeededDemoVendor("919800000011")).toBe(true);
-    expect(isSeededDemoVendor("919876543210")).toBe(true);
+    expect(isSeededDemoVendor("919876543210")).toBe(false); // Ramesh demo removed
     expect(isSeededDemoVendor("919999999999")).toBe(false);
   });
 });

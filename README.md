@@ -41,7 +41,7 @@ npm run dev            # http://localhost:3000
 For zero-config local development you can switch the provider in `prisma/schema.prisma` to `sqlite` and set `DATABASE_URL="file:./dev.db"`, but the committed schema targets PostgreSQL.
 
 **Demo OTP:** in development mode (no `FAST2SMS_API_KEY`), the OTP is generated per login and shown on screen / logged to the server console — it is **not** a fixed code. In production the code is only sent by SMS and is never returned by the API.
-Seeded logins: vendor `9876543210`, admin `9900011122`, customer `9600012345` (prefix +91).
+Seeded logins: vendor `9800000015` (SGBIT Gate Dosa & Idli), admin `9900011122`, customer `9600012345` (prefix +91).
 
 ## Scripts
 
