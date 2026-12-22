@@ -32,11 +32,18 @@ export function ZoneEditor({ zones, onSaved }: { zones: Zone[]; onSaved: () => v
   const [name, setName] = useState("");
   const [region, setRegion] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  // Zone awaiting inline delete confirmation (no window.confirm in a PWA).
+  const [deleting, setDeleting] = useState<Zone | null>(null);
 
   const parsedZones = useMemo(
     () =>
-      zones.map((z) => ({ ...z, coords: JSON.parse(z.polygon) as [number, number][] })),
+      zones.map((z) => {
+        let coords: [number, number][] = [];
+        try { coords = JSON.parse(z.polygon) as [number, number][]; } catch { coords = []; }
+        return { ...z, coords };
+      }),
     [zones]
   );
 
@@ -53,6 +60,7 @@ export function ZoneEditor({ zones, onSaved }: { zones: Zone[]; onSaved: () => v
       });
       setDraft([]);
       setName("");
+      setNotice(`✓ Zone “${name}” saved — it now appears on the public map.`);
       onSaved();
     } catch (e) {
       setError((e as Error).message);
@@ -61,19 +69,29 @@ export function ZoneEditor({ zones, onSaved }: { zones: Zone[]; onSaved: () => v
     }
   }
 
-  async function remove(id: string, zoneName: string) {
-    if (!window.confirm(`Delete zone "${zoneName}"? Vendors linked to it will be unassigned.`)) return;
+  async function remove() {
+    if (!deleting) return;
+    setBusy(true);
+    setError("");
     try {
-      await api(`/api/admin/zones/${id}`, { method: "DELETE", auth: true });
+      await api(`/api/admin/zones/${deleting.id}`, { method: "DELETE", auth: true });
+      setNotice(`🗑️ Zone “${deleting.name}” deleted. Linked vendors were unassigned.`);
+      setDeleting(null);
       onSaved();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-      <div className="h-[55vh] overflow-hidden rounded-2xl shadow lg:h-[70vh]">
+      <div className="relative h-[55vh] overflow-hidden rounded-3xl border border-slate-200 shadow-sm lg:h-[70vh]">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] flex gap-2 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-extrabold text-slate-700 shadow">
+          <span>🟢 Vending</span><span>🔴 No-vending</span>
+          {draft.length > 0 && <span className="text-civic-700">✏️ Draft: {draft.length} pts</span>}
+        </div>
         <MapContainer center={[12.9822, 77.6055]} zoom={15} scrollWheelZoom>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -111,8 +129,8 @@ export function ZoneEditor({ zones, onSaved }: { zones: Zone[]; onSaved: () => v
       </div>
 
       <div className="space-y-4">
-        <div className="rounded-2xl bg-white p-4 shadow">
-          <h3 className="mb-3 font-extrabold text-civic-900">🖊️ Draw New Zone</h3>
+        <div className="sv-card p-5">
+          <h3 className="mb-1 font-extrabold text-civic-900">🖊️ Draw New Zone</h3>
           <p className="mb-3 text-sm text-slate-500">
             Tap the map to drop corner points (min 3). The shape closes automatically.
           </p>
@@ -151,14 +169,14 @@ export function ZoneEditor({ zones, onSaved }: { zones: Zone[]; onSaved: () => v
             onChange={(e) => setName(e.target.value)}
             placeholder="Zone name (e.g. MG Road Footpath)"
             aria-label="Zone name"
-            className="mb-2 w-full rounded-xl border-2 border-slate-300 px-3 py-2.5 font-semibold focus:border-civic-600 focus:outline-none"
+            className="sv-input mb-2 text-base"
           />
           <input
             value={region}
             onChange={(e) => setRegion(e.target.value)}
             placeholder="Region / Ward (e.g. Ward 42)"
             aria-label="Region"
-            className="mb-3 w-full rounded-xl border-2 border-slate-300 px-3 py-2.5 font-semibold focus:border-civic-600 focus:outline-none"
+            className="sv-input mb-3 text-base"
           />
 
           <div className="flex gap-2">
@@ -188,14 +206,28 @@ export function ZoneEditor({ zones, onSaved }: { zones: Zone[]; onSaved: () => v
             </button>
           </div>
           {error && (
-            <p role="alert" className="mt-2 rounded-lg bg-red-100 p-2.5 text-sm font-semibold text-red-800">
-              ⚠️ {error}
-            </p>
+            <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">⚠️ {error}</p>
+          )}
+          {notice && (
+            <p role="status" className="mt-3 rounded-xl border border-verified-500/30 bg-verified-50 p-3 text-sm font-bold text-verified-700">{notice}</p>
           )}
         </div>
 
-        <div className="rounded-2xl bg-white p-4 shadow">
-          <h3 className="mb-2 font-extrabold text-civic-900">📁 Existing Zones ({zones.length})</h3>
+        <div className="sv-card p-5">
+          <h3 className="mb-3 font-extrabold text-civic-900">📁 Existing Zones ({zones.length})</h3>
+          {deleting && (
+            <div role="alertdialog" aria-label={`Delete zone ${deleting.name}`} className="mb-3 rounded-2xl border-2 border-red-300 bg-red-50 p-4">
+              <p className="font-extrabold text-slate-900">🗑️ Delete “{deleting.name}”?</p>
+              <p className="mt-1 text-sm font-semibold text-slate-600">Vendors linked to this zone will be unassigned. This cannot be undone.</p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={remove} disabled={busy}
+                  className="min-h-[48px] flex-1 rounded-xl bg-red-600 px-4 py-2.5 font-extrabold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-50">
+                  {busy ? "Deleting…" : "Yes, delete zone"}
+                </button>
+                <button type="button" onClick={() => setDeleting(null)} disabled={busy} className="sv-btn-ghost min-h-[48px] flex-1">Cancel</button>
+              </div>
+            </div>
+          )}
           <ul className="space-y-2">
             {parsedZones.map((z) => (
               <li key={z.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
@@ -207,14 +239,20 @@ export function ZoneEditor({ zones, onSaved }: { zones: Zone[]; onSaved: () => v
                 </div>
                 <button
                   type="button"
-                  onClick={() => remove(z.id, z.name)}
+                  onClick={() => setDeleting(z)}
                   className="shrink-0 rounded-lg bg-red-100 px-3 py-2 text-xs font-extrabold text-red-700 hover:bg-red-200"
                 >
                   Delete
                 </button>
               </li>
             ))}
-            {zones.length === 0 && <li className="text-sm text-slate-500">No zones demarcated yet.</li>}
+            {zones.length === 0 && (
+              <li className="rounded-xl bg-slate-50 p-5 text-center">
+                <p className="text-3xl" aria-hidden>🗺️</p>
+                <p className="mt-1 font-extrabold text-slate-700">No zones demarcated yet</p>
+                <p className="mt-0.5 text-sm font-medium text-slate-500">Tap the map to mark the first vending zone.</p>
+              </li>
+            )}
           </ul>
         </div>
       </div>

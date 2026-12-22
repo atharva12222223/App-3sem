@@ -56,10 +56,10 @@ export function OtpLogin({ role, icon, title, subtitle, onLoggedIn }: Props) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+    <div className="sv-card mx-auto w-full max-w-md rounded-3xl p-6 shadow-xl sm:p-8">
       <div className="mb-4 text-center">
-        <div className="text-5xl" aria-hidden>{icon}</div>
-        <h1 className="mt-2 text-2xl font-extrabold text-civic-900">{title}</h1>
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-civic-50 text-5xl ring-1 ring-civic-100" aria-hidden>{icon}</div>
+        <h1 className="mt-3 text-2xl font-black tracking-tight text-civic-900">{title}</h1>
         <p className="mt-1 text-slate-600">{subtitle}</p>
       </div>
 
@@ -99,7 +99,7 @@ export function OtpLogin({ role, icon, title, subtitle, onLoggedIn }: Props) {
           <button
             type="submit"
             disabled={busy || phone.length !== 10}
-            className="w-full rounded-xl bg-civic-600 py-4 text-lg font-extrabold text-white shadow disabled:opacity-50 active:scale-98 transition"
+            className="min-h-[56px] w-full rounded-xl bg-civic-600 py-4 text-lg font-extrabold text-white shadow transition hover:bg-civic-700 disabled:opacity-50 active:scale-[0.98]"
           >
             {busy ? "Sending…" : "Send OTP →"}
           </button>
@@ -159,7 +159,7 @@ export function OtpLogin({ role, icon, title, subtitle, onLoggedIn }: Props) {
           <button
             type="submit"
             disabled={busy || otp.length !== 6}
-            className="w-full rounded-xl bg-verified-500 py-4 text-lg font-extrabold text-white shadow disabled:opacity-50"
+            className="min-h-[56px] w-full rounded-xl bg-verified-500 py-4 text-lg font-extrabold text-white shadow transition hover:bg-verified-600 disabled:opacity-50 active:scale-[0.98]"
           >
             {busy ? "Verifying…" : "✓ Verify & Continue"}
           </button>

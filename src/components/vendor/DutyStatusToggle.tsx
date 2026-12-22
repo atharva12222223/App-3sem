@@ -113,8 +113,9 @@ export function DutyStatusToggle({ initial }: { initial: boolean }) {
   }
 
   return (
-    <div className="rounded-3xl bg-white p-5 shadow">
-      <h2 className="mb-3 text-center text-lg font-extrabold text-civic-900">
+    <div className={`rounded-3xl border-2 bg-white p-5 shadow-sm transition ${active ? "border-verified-500/40" : "border-slate-200/70"}`}>
+      <p className="sv-eyebrow text-center text-slate-400">Duty Status · ड्यूटी स्थिति</p>
+      <h2 className="mb-3 mt-1 text-center text-xl font-black tracking-tight text-civic-900">
         {active ? "🟢 You are OPEN" : "🔴 You are CLOSED"}
         <span className="block text-sm font-medium text-slate-500">
           {active ? "आप खुले हैं — ग्राहकों को दिख रहे हैं" : "आप बंद हैं — ग्राहकों को नहीं दिख रहे"}
@@ -128,7 +129,7 @@ export function DutyStatusToggle({ initial }: { initial: boolean }) {
         aria-label={active ? "Turn duty status off" : "Turn duty status on"}
         onClick={toggle}
         disabled={busy}
-        className={`relative mx-auto flex h-32 w-64 items-center rounded-full border-4 transition-colors duration-300 ${
+        className={`relative mx-auto flex h-32 w-full max-w-[16rem] items-center rounded-full border-4 shadow-inner transition-colors duration-300 ${
           active
             ? "border-verified-600 bg-verified-500 justify-end"
             : "border-red-700 bg-red-600 justify-start"

@@ -69,3 +69,56 @@ a,
   width: 100%;
   z-index: 0;
 }
+
+/* ---- Shared design system (civic palette) ---- */
+@layer components {
+  .sv-card {
+    @apply rounded-2xl border border-slate-200/70 bg-white shadow-sm;
+  }
+  .sv-input {
+    @apply w-full rounded-xl border-2 border-slate-200 bg-white px-3.5 py-2.5 font-semibold text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-civic-600 focus:outline-none focus:ring-4 focus:ring-civic-600/10;
+  }
+  .sv-btn-primary {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-civic-600 px-5 py-3 font-extrabold text-white shadow-sm transition hover:bg-civic-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .sv-btn-ghost {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-extrabold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.98];
+  }
+  .sv-eyebrow {
+    @apply text-[11px] font-black uppercase tracking-[0.14em];
+  }
+  .sv-skeleton {
+    @apply animate-pulse rounded-2xl bg-slate-200/80;
+  }
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  /* Clearance for the fixed mobile bottom nav (+ iOS home indicator) */
+  .pb-nav {
+    padding-bottom: calc(6rem + var(--sab));
+  }
+}
+
+/* Visible keyboard focus everywhere, without changing mouse/touch look */
+:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.55);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #bfdbfe;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

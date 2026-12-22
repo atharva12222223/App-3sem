@@ -76,7 +76,7 @@ export default function CustomerFavoritesPage() {
   if (!mounted) return null;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col px-4 py-6 pb-24 pt-safe">
+    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col px-4 py-6 pb-nav pt-safe">
       <header className="mb-4 flex items-center justify-between">
         <Link href="/customer" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 shadow-sm border border-slate-200 hover:bg-slate-50">
           ← Back to Map

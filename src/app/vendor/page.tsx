@@ -33,6 +33,23 @@ export default function VendorLoginPage() {
         }
       />
       <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow">
+        <h2 className="text-sm font-extrabold text-civic-900">
+          🆕 New vendor? Register in 4 easy steps
+          <span className="block text-xs font-semibold text-slate-500">
+            नए विक्रेता? 4 आसान चरणों में पंजीकरण करें
+          </span>
+        </h2>
+        <ul className="mt-2.5 space-y-1.5 text-sm font-medium leading-relaxed text-slate-600">
+          <li>👤 Your name &amp; shop details</li>
+          <li>🪪 Aadhaar card photo (FSSAI licence for food vendors)</li>
+          <li>🏛️ Municipal verification, then your Digital Vendor ID with QR</li>
+        </ul>
+        <p className="mt-2.5 text-xs font-medium leading-relaxed text-slate-500">
+          Just log in with your mobile number above — registration starts
+          automatically for new vendors. No fees, no commission on UPI payments.
+        </p>
+      </div>
+      <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow">
         <LanguageToggle />
       </div>
     </main>

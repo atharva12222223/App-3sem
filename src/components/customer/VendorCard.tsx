@@ -24,21 +24,21 @@ export type VendorCardData = {
 export function VendorCard({ vendor }: { vendor: VendorCardData }) {
   const cat = categoryInfo(vendor.category);
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:shadow-md">
+    <article className="sv-card p-4 transition hover:-translate-y-px hover:shadow-md">
       <Link
         href={`/customer/vendor/${vendor.phone}`}
         className="block active:opacity-90"
       >
         <div className="flex items-start gap-3">
           <span
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-slate-50 text-3xl border border-slate-100 shadow-inner"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-vendor-50 to-civic-50 text-3xl ring-1 ring-slate-900/5"
             aria-hidden
           >
             {cat.icon}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h3 className="truncate font-extrabold text-slate-900">{vendor.name}</h3>
+              <h3 className="truncate text-[17px] font-extrabold tracking-tight text-slate-900">{vendor.name}</h3>
               {vendor.verificationStatus === "APPROVED" && <VerifiedBadge />}
             </div>
             {vendor.nameVernacular && (
@@ -56,12 +56,21 @@ export function VendorCard({ vendor }: { vendor: VendorCardData }) {
                 <span className="text-slate-500">📍 {formatDistance(vendor.distanceKm)}</span>
               )}
               {vendor.dutyActive ? (
-                <span className="rounded-full bg-green-50 border border-green-200 px-2 py-0.5 text-[11px] font-extrabold text-green-700">
-                  🟢 Open now
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-verified-500/30 bg-verified-50 px-2 py-0.5 text-[11px] font-extrabold text-verified-700">
+                  <span className="relative flex h-2 w-2" aria-hidden>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-verified-500 opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-verified-500" />
+                  </span>
+                  Open now
                 </span>
               ) : (
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-500">
                   🔴 Closed
+                </span>
+              )}
+              {vendor.upiId && (
+                <span className="rounded-full bg-civic-50 px-2 py-0.5 text-[11px] font-extrabold text-civic-700" title="Accepts UPI payment">
+                  💳 UPI accepted
                 </span>
               )}
             </div>
@@ -75,7 +84,7 @@ export function VendorCard({ vendor }: { vendor: VendorCardData }) {
           href={`/customer/vendor/${vendor.phone}`}
           className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-civic-50 py-2 text-center text-xs font-extrabold text-civic-800 hover:bg-civic-100 active:scale-98 transition"
         >
-          View Profile & Reviews →
+          View profile & reviews →
         </Link>
         {vendor.lat != null && vendor.lng != null && (
           <a
@@ -98,6 +107,6 @@ export function VendorCard({ vendor }: { vendor: VendorCardData }) {
           📞
         </a>
       </div>
-    </div>
+    </article>
   );
 }

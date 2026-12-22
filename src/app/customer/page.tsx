@@ -18,6 +18,8 @@ const MapView = dynamic(
 type View = "map" | "list";
 
 const PRESET_LOCATIONS = [
+  // SGBIT, Shivabasav Nagar, Belagavi — default discovery centre.
+  { name: "Belagavi (SGBIT)", coords: [15.8155, 74.492] as [number, number] },
   { name: "Bengaluru", coords: [12.9822, 77.6055] as [number, number] },
   { name: "Delhi", coords: [28.6139, 77.2090] as [number, number] },
   { name: "Mumbai", coords: [19.0760, 72.8777] as [number, number] },
@@ -29,12 +31,13 @@ export default function CustomerHomePage() {
   const [vendors, setVendors] = useState<VendorCardData[]>([]);
   const [zones, setZones] = useState<MapZone[]>([]);
   const [userPos, setUserPos] = useState<[number, number] | null>(null);
-  const [selectedCity, setSelectedCity] = useState<string>("Bengaluru");
+  const [selectedCity, setSelectedCity] = useState<string>("Belagavi (SGBIT)");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryId | "ALL">("ALL");
   const [dutyOnly, setDutyOnly] = useState(true);
   const [view, setView] = useState<View>("map");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [locState, setLocState] = useState<"idle" | "granted" | "denied">("idle");
 
   // Once the user picks a city manually, GPS must not override it.
@@ -58,7 +61,7 @@ export default function CustomerHomePage() {
       () => {
         setLocState("denied");
         if (!manualCityRef.current) {
-          setUserPos((prev) => prev ?? [12.9822, 77.6055]);
+          setUserPos((prev) => prev ?? [15.8155, 74.492]); // SGBIT, Belagavi fallback
         }
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
@@ -76,6 +79,7 @@ export default function CustomerHomePage() {
 
   const fetchVendors = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const sp = new URLSearchParams({ dutyOnly: String(dutyOnly) });
       if (userPos) {
@@ -87,6 +91,8 @@ export default function CustomerHomePage() {
       if (query) sp.set("q", query);
       const res = await api<{ vendors: VendorCardData[] }>(`/api/vendors?${sp}`);
       setVendors(res.vendors);
+    } catch (e) {
+      setLoadError((e as Error).message || "Could not load vendors. Check your connection.");
     } finally {
       setLoading(false);
     }
@@ -122,25 +128,28 @@ export default function CustomerHomePage() {
     }));
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col pb-24">
-      <header className="sticky top-0 z-10 space-y-3 bg-white/95 px-4 pb-3 pt-safe shadow-sm backdrop-blur-md">
+    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col pb-nav">
+      <header className="sticky top-0 z-10 space-y-3 border-b border-slate-200/70 bg-white/95 px-4 pb-3 pt-safe shadow-sm backdrop-blur-md">
         <div className="flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-600 hover:text-slate-900">
+          <Link href="/" className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2 text-xs font-extrabold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
             ← Home
           </Link>
-          <h1 className="text-base font-extrabold text-civic-900">📍 Street Vendors</h1>
+          <h1 className="text-center leading-tight">
+            <span className="block text-base font-black tracking-tight text-civic-900">📍 Street Vendors</span>
+            <span className="block text-[11px] font-bold text-slate-400">Sadak Vyapar · verified &amp; nearby</span>
+          </h1>
           <div className="flex overflow-hidden rounded-xl border border-civic-600 text-xs font-extrabold shadow-sm">
             <button
               onClick={() => setView("map")}
               aria-pressed={view === "map"}
-              className={`px-3 py-1.5 transition ${view === "map" ? "bg-civic-600 text-white" : "bg-white text-civic-600"}`}
+              className={`min-h-[44px] px-3 py-1.5 transition ${view === "map" ? "bg-civic-600 text-white" : "bg-white text-civic-600"}`}
             >
               🗺️ Map
             </button>
             <button
               onClick={() => setView("list")}
               aria-pressed={view === "list"}
-              className={`px-3 py-1.5 transition ${view === "list" ? "bg-civic-600 text-white" : "bg-white text-civic-600"}`}
+              className={`min-h-[44px] px-3 py-1.5 transition ${view === "list" ? "bg-civic-600 text-white" : "bg-white text-civic-600"}`}
             >
               ☰ List
             </button>
@@ -226,8 +235,10 @@ export default function CustomerHomePage() {
 
       <section className="flex-1 space-y-3 px-4 py-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-slate-800">
-            {dutyOnly ? "🟢 Open Vendors" : "All Registered Vendors"} ({vendors.length})
+          <h2 className="text-sm font-extrabold text-slate-800" role="status">
+            {dutyOnly ? "🟢 Open now" : "All registered vendors"}
+            <span className="ml-2 rounded-full bg-civic-900 px-2 py-0.5 text-xs font-extrabold text-white">{vendors.length}</span>
+            <span className="ml-2 font-semibold text-slate-400">near {selectedCity}</span>
           </h2>
           {category !== "ALL" && (
             <button
@@ -240,15 +251,23 @@ export default function CustomerHomePage() {
         </div>
 
         {loading ? (
-          <p className="py-8 text-center animate-pulse text-sm font-bold text-slate-500">
-            Finding vendors nearby… / विक्रेता खोजे जा रहे हैं…
-          </p>
+          <div className="space-y-3" aria-label="Loading vendors">
+            {[0, 1, 2].map((i) => <div key={i} className="sv-skeleton h-36" />)}
+            <p className="text-center text-sm font-bold text-slate-500">Finding vendors nearby… / विक्रेता खोजे जा रहे हैं…</p>
+          </div>
+        ) : loadError ? (
+          <div className="sv-card p-8 text-center" role="alert">
+            <p className="text-4xl" aria-hidden>⚠️</p>
+            <p className="mt-2 font-extrabold text-slate-800">Could not load vendors</p>
+            <p className="mt-1 text-sm font-medium text-slate-500">{loadError}</p>
+            <button type="button" onClick={fetchVendors} className="sv-btn-primary mt-4">Try again</button>
+          </div>
         ) : vendors.length === 0 ? (
-          <div className="rounded-2xl bg-white p-8 text-center shadow-sm border border-slate-100">
+          <div className="sv-card p-8 text-center">
             <p className="text-4xl" aria-hidden>🔍</p>
-            <p className="mt-2 font-bold text-slate-700">No vendors found matching filters</p>
+            <p className="mt-2 text-lg font-extrabold text-slate-800">No vendors found</p>
             <p className="mt-1 text-xs text-slate-500">
-              Try switching &quot;Open now&quot; off or choosing another category.
+              No verified vendors match here yet. Try switching “Open now” off, clearing the search, or choosing another city.
             </p>
             <button
               onClick={() => {
@@ -256,7 +275,7 @@ export default function CustomerHomePage() {
                 setCategory("ALL");
                 setQuery("");
               }}
-              className="mt-4 rounded-xl bg-civic-600 px-4 py-2 text-xs font-extrabold text-white shadow"
+              className="sv-btn-primary mt-4"
             >
               Show all vendors
             </button>
