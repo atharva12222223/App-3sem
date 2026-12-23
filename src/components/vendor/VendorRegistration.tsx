@@ -107,7 +107,8 @@ export function VendorRegistration({
   const [declaration, setDeclaration] = useState(false);
   const [declarationError, setDeclarationError] = useState("");
   const [locationState, setLocationState] = useState<LocationState>("idle");
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>({ lat: 15.8155, lng: 74.492 }); // default pin: SGBIT, Belagavi
+  const [locationNote, setLocationNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [submitPhase, setSubmitPhase] = useState("");
   const [submitError, setSubmitError] = useState("");
@@ -188,12 +189,27 @@ export function VendorRegistration({
     setLocationState("locating");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const dLat = ((lat - 15.8155) * Math.PI) / 180;
+        const dLng = ((lng - 74.492) * Math.PI) / 180;
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos((15.8155 * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+        const distKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        if (distKm > 25) {
+          // Far/inaccurate PC location: keep the SGBIT Belagavi pin.
+          setCoords({ lat: 15.8155, lng: 74.492 });
+          setLocationNote("Device location looks far from Belagavi — pin kept at SGBIT, Belagavi.");
+        } else {
+          setCoords({ lat, lng });
+          setLocationNote("");
+        }
         setLocationState("captured");
         if (profileCreated.current) profileCreated.current = false;
       },
       () => {
-        setCoords(null);
+        setCoords({ lat: 15.8155, lng: 74.492 });
         setLocationState("denied");
       },
       { timeout: 10000, maximumAge: 60000 }
@@ -749,6 +765,14 @@ export function VendorRegistration({
                 {locationState === "captured" && (
                   <p className="mt-2 text-xs font-extrabold text-verified-700">
                     ✓ Location captured — customers will see your stall here.
+                  </p>
+                )}
+                {locationNote && (
+                  <p className="mt-2 text-xs font-bold leading-relaxed text-amber-800">{locationNote}</p>
+                )}
+                {locationState === "idle" && (
+                  <p className="mt-2 text-xs font-bold text-slate-600">
+                    Default pin: SGBIT, Belagavi. Tap below to use your current location.
                   </p>
                 )}
                 {locationState === "denied" && (

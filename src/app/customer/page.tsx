@@ -30,7 +30,7 @@ const PRESET_LOCATIONS = [
 export default function CustomerHomePage() {
   const [vendors, setVendors] = useState<VendorCardData[]>([]);
   const [zones, setZones] = useState<MapZone[]>([]);
-  const [userPos, setUserPos] = useState<[number, number] | null>(null);
+  const [userPos, setUserPos] = useState<[number, number] | null>([15.8155, 74.492]); // SGBIT Belagavi default — never auto-jump to device GPS
   const [selectedCity, setSelectedCity] = useState<string>("Belagavi (SGBIT)");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryId | "ALL">("ALL");
@@ -38,44 +38,51 @@ export default function CustomerHomePage() {
   const [view, setView] = useState<View>("map");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [locState, setLocState] = useState<"idle" | "granted" | "denied">("idle");
+  const [locState, setLocState] = useState<"idle" | "granted" | "denied" | "far">("idle");
 
   // Once the user picks a city manually, GPS must not override it.
   const manualCityRef = useRef(false);
   const locationRequestedRef = useRef(false);
 
-  const requestLiveLocation = useCallback((manual = false) => {
+  // Live GPS is ONLY used when the user explicitly taps "Use my location".
+  // PC browsers often report a far-away inaccurate location (e.g. Mangaluru
+  // during a Belagavi demo), so auto-requesting on load hijacked the map.
+  const requestLiveLocation = useCallback(() => {
     if (typeof window === "undefined" || !navigator.geolocation) {
       setLocState("denied");
       return;
     }
-    if (manual) manualCityRef.current = false;
     setLocState("idle");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        if (manualCityRef.current) return;
-        setUserPos([pos.coords.latitude, pos.coords.longitude]);
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const dLat = ((lat - 15.8155) * Math.PI) / 180;
+        const dLng = ((lng - 74.492) * Math.PI) / 180;
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos((15.8155 * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+        const distKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        if (distKm > 25) {
+          // Far/inaccurate fix: stay on SGBIT Belagavi.
+          manualCityRef.current = true;
+          setUserPos([15.8155, 74.492]);
+          setSelectedCity("Belagavi (SGBIT)");
+          setLocState("far");
+          return;
+        }
+        manualCityRef.current = false;
+        setUserPos([lat, lng]);
         setSelectedCity("Live GPS");
         setLocState("granted");
       },
       () => {
         setLocState("denied");
-        if (!manualCityRef.current) {
-          setUserPos((prev) => prev ?? [15.8155, 74.492]); // SGBIT, Belagavi fallback
-        }
+        setUserPos((prev) => prev ?? [15.8155, 74.492]);
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
     );
   }, []);
-
-  // Geolocation once on mount. Previously this depended on userPos, so
-  // every position update re-requested GPS in a loop and could override
-  // a city the user had just picked.
-  useEffect(() => {
-    if (locationRequestedRef.current) return;
-    locationRequestedRef.current = true;
-    requestLiveLocation();
-  }, [requestLiveLocation]);
 
   const fetchVendors = useCallback(async () => {
     setLoading(true);
@@ -178,7 +185,7 @@ export default function CustomerHomePage() {
               </span>
               <button
                 type="button"
-                onClick={() => requestLiveLocation(true)}
+                onClick={() => requestLiveLocation()}
                 className="text-[11px] font-bold text-blue-600 underline hover:text-blue-800"
               >
                 🔄 Refresh
@@ -188,10 +195,10 @@ export default function CustomerHomePage() {
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => requestLiveLocation(true)}
+                onClick={() => requestLiveLocation()}
                 className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
               >
-                📍 Enable GPS
+                📍 Use my location
               </button>
             </div>
           )}
@@ -207,6 +214,7 @@ export default function CustomerHomePage() {
                   manualCityRef.current = true;
                   setUserPos(sel.coords);
                   setSelectedCity(sel.name);
+                  setLocState("idle");
                 }
               }}
               className="min-h-[44px] rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-base font-bold text-slate-700 focus:outline-none"
@@ -220,6 +228,11 @@ export default function CustomerHomePage() {
             </select>
           </div>
         </div>
+        {locState === "far" && (
+          <p className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" role="status">
+            Your device location looks far from Belagavi, so we are showing stalls near SGBIT. Pick a city above if needed.
+          </p>
+        )}
       </header>
 
       {view === "map" && (
