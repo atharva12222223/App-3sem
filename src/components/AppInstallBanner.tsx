@@ -75,7 +75,7 @@ export function AppInstallBanner() {
       <div className="flex items-center gap-3">
         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-slate-200 shadow-md">
           <Image
-            src="/apple-touch-icon.png"
+            src="/logo.png?v=logo2"
             alt="Sadak Vyapar App"
             width={48}
             height={48}

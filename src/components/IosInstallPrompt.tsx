@@ -27,7 +27,7 @@ export function IosInstallPrompt() {
       <div className="flex items-start gap-3">
         <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-xl border border-slate-200 shadow-sm">
           <Image
-            src="/apple-touch-icon.png"
+            src="/logo.png?v=logo2"
             alt="App Icon"
             width={48}
             height={48}
