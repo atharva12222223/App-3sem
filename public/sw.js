@@ -3,7 +3,7 @@
 // Bump CACHE_VERSION on every deploy that changes the app shell or static
 // assets; old caches are deleted on activate. Authenticated and admin pages
 // are never cached, so a shared device cannot leak a previous user's HTML.
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3-logo";
 const CACHE_NAME = `sadak-vyapar-${CACHE_VERSION}`;
 const STATIC_ASSETS = [
   "/",

@@ -59,7 +59,7 @@ export default function LandingPage() {
       <header className="flex items-center justify-between gap-3 pt-3">
         <Link href="/" className="flex items-center gap-3" aria-label="Sadak Vyapar home">
           <span className="relative block h-11 w-11 overflow-hidden rounded-[22%] shadow-md ring-1 ring-slate-900/10">
-            <Image src="/apple-touch-icon.png" alt="" width={44} height={44} priority className="h-full w-full object-cover" />
+            <Image src="/logo.png?v=logo2" alt="" width={44} height={44} priority className="h-full w-full object-cover" />
           </span>
           <span className="leading-tight">
             <span className="block text-lg font-black tracking-tight text-civic-900">Sadak Vyapar</span>
